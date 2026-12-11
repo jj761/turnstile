@@ -16,6 +16,8 @@ services:
       POSTGRES_DB: gradebook
       POSTGRES_USER: gradebook
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-postgres-password}
+    ports:
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,6 +25,52 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  gradebook:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        BIN: gradebook
+    environment:
+      GB_DATABASE_URL: postgres://gradebook:${POSTGRES_PASSWORD:-dev-postgres-password}@postgres:5432/gradebook?sslmode=disable
+      GB_ADMIN_TOKEN: ${GB_ADMIN_TOKEN:-dev-gradebook-admin-token-change-me}
+      GB_WORKERS: ${GB_WORKERS:-200}
+      GB_DB_POOL: ${GB_DB_POOL:-30}
+      GB_NAIVE_SESSIONS: ${GB_NAIVE_SESSIONS:-true}
+      GB_LIVE_RANK: ${GB_LIVE_RANK:-true}
+      BCRYPT_COST: ${BCRYPT_COST:-6}
+    ports:
+      - "8081:8081"
+      - "9082:9082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  turnstile:
+    profiles: ["proxy"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        BIN: turnstile
+    environment:
+      TURNSTILE_KEYS: ${TURNSTILE_KEYS:-dev1:ZGV2LWtleS0xLXJlcGxhY2UtbWUtd2l0aC0zMi1ieXRlcy1hdC1sZWFzdA==}
+      TURNSTILE_ADMIN_TOKEN: ${TURNSTILE_ADMIN_TOKEN:-dev-admin-token-change-me}
+      TURNSTILE_MODE: ${TURNSTILE_MODE:-auto}
+      TURNSTILE_GATE_ALGORITHM: ${TURNSTILE_GATE_ALGORITHM:-gradient2}
+    volumes:
+      - ./turnstile.local.yaml:/etc/turnstile/turnstile.yaml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      gradebook:
+        condition: service_healthy
 
   haproxy:
     image: haproxy:3.1.6-alpine
@@ -49,6 +97,17 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  crowd:
+    profiles: ["tools"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        BIN: crowd
+    environment:
+      TURNSTILE_ADMIN_TOKEN: ${TURNSTILE_ADMIN_TOKEN:-dev-admin-token-change-me}
+      GB_ADMIN_TOKEN: ${GB_ADMIN_TOKEN:-dev-gradebook-admin-token-change-me}
 
 volumes:
   redisdata:

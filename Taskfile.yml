@@ -45,7 +45,7 @@ tasks:
   test:integration:
     desc: Run integration tests
     cmds:
-      - echo "not yet implemented (starts in M1/M3)"
+      - go test -tags=integration ./internal/gradebook/...
 
   fuzz:
     desc: Run fuzz tests (30s each)
@@ -76,9 +76,9 @@ tasks:
       - go build -ldflags "{{.LDFLAGS}}" -o bin/report{{exeExt}} ./cmd/report
 
   up:
-    desc: Start infrastructure services via Docker Compose
+    desc: Start services via Docker Compose
     cmds:
-      - docker compose {{.COMPOSE_FILES}} up -d redis postgres haproxy prometheus
+      - docker compose {{.COMPOSE_FILES}} up -d --build redis postgres gradebook haproxy prometheus
 
   down:
     desc: Stop all Docker Compose services
@@ -86,9 +86,11 @@ tasks:
       - docker compose {{.COMPOSE_FILES}} down
 
   seed:
-    desc: Seed the gradebook database
+    desc: Seed the gradebook database (50,000 students, 2.4M marks)
     cmds:
-      - echo "not yet implemented (starts in M1)"
+      - docker compose {{.COMPOSE_FILES}} up -d postgres
+      - docker compose {{.COMPOSE_FILES}} build gradebook
+      - docker compose {{.COMPOSE_FILES}} run --rm gradebook seed
 
   logs:
     desc: Tail Docker Compose logs
@@ -103,7 +105,7 @@ tasks:
   bench:
     desc: "Run a single experiment (usage: task bench -- E2)"
     cmds:
-      - echo "not yet implemented (starts in M1)"
+      - go run ./cmd/bench run {{.CLI_ARGS}}
 
   bench:all:
     desc: Run all experiments E0 through E6

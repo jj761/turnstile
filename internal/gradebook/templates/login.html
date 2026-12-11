@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Login — Northfield Institute of Technology</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main data-page="login">
+    <header>
+      <h1>Northfield Institute of Technology — Results Portal</h1>
+      <nav><a href="/">Home</a></nav>
+    </header>
+    {{if .Error}}<p style="color:#b91c1c">{{.Error}}</p>{{end}}
+    <form method="POST" action="/login">
+      <label for="roll_no">Roll Number</label>
+      <input id="roll_no" name="roll_no" type="text" required placeholder="NIT2024-00001">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required>
+      <div><button type="submit">View Results</button></div>
+    </form>
+  </main>
+</body>
+</html>

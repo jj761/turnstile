@@ -1,0 +1,10 @@
+name: E1-ramp
+title: "Baseline knee discovery (direct via LB, linear ramp)"
+target: "http://haproxy:8001"
+turnstile:
+  nodes: 0
+crowd:
+  profile: ramp
+  peak_rate: 300
+  duration: 120s
+  seed: 7

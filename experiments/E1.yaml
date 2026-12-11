@@ -1,0 +1,12 @@
+name: E1
+title: "Baseline collapse under results-day burst (direct to gradebook)"
+target: "http://gradebook:8081"
+turnstile:
+  nodes: 0
+crowd:
+  profile: results_day
+  users: 30000
+  spike_fraction: 0.2
+  spike_seconds: 30
+  duration: 600s
+  seed: 7

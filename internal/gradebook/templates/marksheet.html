@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Consolidated Marksheet — Northfield Institute of Technology</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main data-page="marksheet">
+    <header>
+      <h1>Northfield Institute of Technology — Results Portal</h1>
+      <nav><a href="/results?sem=8">Latest Semester</a></nav>
+    </header>
+    {{if .Semesters}}
+    {{with index .Semesters 0}}
+    <p><strong>{{.Student.Name}}</strong> ({{.Student.RollNo}}) — {{.Student.Program}} Batch {{.Student.Batch}} | CGPA: <strong>{{printf "%.2f" .CGPA}}</strong></p>
+    {{end}}
+    {{range .Semesters}}
+    <h2>Semester {{.Semester}} (SGPA {{printf "%.2f" .SGPA}}, Rank {{.Rank}} / {{.BatchSize}})</h2>
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Course</th><th>Credits</th><th>Internal</th><th>External</th><th>Grade Point</th></tr>
+      </thead>
+      <tbody>
+        {{range .Marks}}
+        <tr>
+          <td>{{.CourseCode}}</td>
+          <td>{{.Title}}</td>
+          <td>{{.Credits}}</td>
+          <td>{{.Internal}}</td>
+          <td>{{.External}}</td>
+          <td>{{printf "%.1f" .GradePoint}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    {{end}}
+  </main>
+</body>
+</html>

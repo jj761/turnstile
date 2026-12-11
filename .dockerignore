@@ -1,0 +1,6 @@
+bin/
+.task/
+.git/
+results/
+*.exe
+*.png

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Semester {{.Semester}} Results — Northfield Institute of Technology</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main data-page="results">
+    <header>
+      <h1>Northfield Institute of Technology — Results Portal</h1>
+      <nav>
+        <a href="/results/marksheet">Full Marksheet</a>
+        <form method="POST" action="/logout" style="display:inline;margin-left:1rem">
+          <button type="submit">Logout</button>
+        </form>
+      </nav>
+    </header>
+    <p><strong>{{.Student.Name}}</strong> ({{.Student.RollNo}}) — {{.Student.Program}} Batch {{.Student.Batch}}</p>
+    <p>Semester {{.Semester}} | SGPA: <strong>{{printf "%.2f" .SGPA}}</strong> | CGPA: <strong>{{printf "%.2f" .CGPA}}</strong> | Class Rank: <strong>{{.Rank}} / {{.BatchSize}}</strong></p>
+    <table>
+      <thead>
+        <tr><th>Code</th><th>Course</th><th>Credits</th><th>Internal</th><th>External</th><th>Grade Point</th></tr>
+      </thead>
+      <tbody>
+        {{range .Marks}}
+        <tr>
+          <td>{{.CourseCode}}</td>
+          <td>{{.Title}}</td>
+          <td>{{.Credits}}</td>
+          <td>{{.Internal}}</td>
+          <td>{{.External}}</td>
+          <td>{{printf "%.1f" .GradePoint}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

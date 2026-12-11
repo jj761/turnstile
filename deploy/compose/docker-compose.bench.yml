@@ -1,0 +1,56 @@
+services:
+  gradebook:
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  postgres:
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1536M
+
+  redis:
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  turnstile:
+    environment:
+      TURNSTILE_ALLOW_RESET: "1"
+      TURNSTILE_COOKIES_SECURE: "false"
+      TURNSTILE_POW_BASE_BITS: ${TURNSTILE_POW_BASE_BITS:-12}
+      TURNSTILE_POW_MAX_BITS: ${TURNSTILE_POW_MAX_BITS:-12}
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 256M
+
+  haproxy:
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 256M
+
+  prometheus:
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
+  crowd:
+    environment:
+      GOMEMLIMIT: "2500MiB"
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 3072M
