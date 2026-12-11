@@ -40,7 +40,7 @@ tasks:
   test:race:
     desc: Run tests with the race detector inside golang Docker image
     cmds:
-      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src golang:1.27.4 go test -race ./...
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -v turnstile-go-mod:/go/pkg/mod -w /src golang:1.27.4 go test -race ./...
 
   test:integration:
     desc: Run integration tests
@@ -78,7 +78,7 @@ tasks:
   up:
     desc: Start services via Docker Compose
     cmds:
-      - docker compose {{.COMPOSE_FILES}} up -d --build redis postgres gradebook haproxy prometheus
+      - docker compose {{.COMPOSE_FILES}} up -d --build redis postgres gradebook turnstile haproxy prometheus
 
   down:
     desc: Stop all Docker Compose services

@@ -1,0 +1,10 @@
+name: E0-direct
+title: "Baseline overhead reference (direct via HAProxy :8001, 30% capacity)"
+target: "http://haproxy:8001"
+turnstile:
+  nodes: 0
+crowd:
+  profile: steady
+  rate: 22
+  duration: 120s
+  seed: 7

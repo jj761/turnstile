@@ -1,0 +1,15 @@
+name: E2b
+title: "Limiter-only mode (no waiting room, 3 nodes, Gradient2)"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 3
+  env:
+    TURNSTILE_MODE: limiter
+    TURNSTILE_GATE_ALGORITHM: gradient2
+crowd:
+  profile: results_day
+  users: 30000
+  spike_fraction: 0.2
+  spike_seconds: 30
+  duration: 600s
+  seed: 7

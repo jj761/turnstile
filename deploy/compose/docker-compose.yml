@@ -53,13 +53,13 @@ services:
       retries: 10
 
   turnstile:
-    profiles: ["proxy"]
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
       args:
         BIN: turnstile
     environment:
+      TURNSTILE_CONFIG: /etc/turnstile/turnstile.yaml
       TURNSTILE_KEYS: ${TURNSTILE_KEYS:-dev1:ZGV2LWtleS0xLXJlcGxhY2UtbWUtd2l0aC0zMi1ieXRlcy1hdC1sZWFzdA==}
       TURNSTILE_ADMIN_TOKEN: ${TURNSTILE_ADMIN_TOKEN:-dev-admin-token-change-me}
       TURNSTILE_MODE: ${TURNSTILE_MODE:-auto}
@@ -71,6 +71,11 @@ services:
         condition: service_healthy
       gradebook:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/app", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   haproxy:
     image: haproxy:3.1.6-alpine
