@@ -1,0 +1,73 @@
+node_id: ""
+listen: ":8080"
+admin_listen: ":9091"
+upstream: "http://gradebook:8081"
+mode: auto
+redis:
+  addr: "redis:6379"
+  password: ""
+  db: 0
+  key_prefix: "ts"
+bypass_paths:
+  - "^/static/"
+  - "^/favicon\\.ico$"
+  - "^/healthz$"
+trusted_proxies:
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
+cookies:
+  prefix: "ts_"
+  secure: false
+gate:
+  algorithm: gradient2
+  queue_timeout: 2s
+  drop_rtt: 5s
+  fixed:
+    limit: 100
+  aimd:
+    initial: 20
+    min: 5
+    max: 1000
+    backoff: 0.9
+  gradient2:
+    initial: 20
+    min: 5
+    max: 1000
+    tolerance: 1.5
+    smoothing: 0.2
+    long_window: 600
+room:
+  event_id: "results-day"
+  opens_at: ""
+  ticket_ttl: 6h
+  pass_ttl: 30m
+  pass_idle: 10m
+  slo_p95: 300ms
+  rate:
+    initial: 5
+    min: 1
+    max: 2000
+    increase_pct: 10
+    increase_min: 1
+    decrease_factor: 0.75
+  activate:
+    shed_ratio: 0.01
+    ticks: 3
+  deactivate:
+    util_below: 0.5
+    calm_seconds: 60
+  max_active_users: 0
+  branding:
+    title: "Northfield Institute of Technology — Results Portal"
+    message: "High demand right now. You are in line and will be let in automatically."
+pow:
+  enabled: true
+  base_bits: 16
+  max_bits: 22
+  baseline_join_rate: 50
+ratelimit:
+  join_per_minute: 60
+  join_burst: 20
+admin:
+  token_env: "TURNSTILE_ADMIN_TOKEN"

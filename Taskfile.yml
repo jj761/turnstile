@@ -1,0 +1,121 @@
+version: "3"
+
+vars:
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  LDFLAGS: -X turnstile/internal/version.Version={{.VERSION}}
+  COMPOSE_FILES: -f deploy/compose/docker-compose.yml
+
+tasks:
+  fmt:
+    desc: Format Go source files
+    env:
+      GOLANGCI_LINT_CACHE: "{{.ROOT_DIR}}/.task/golangci-lint"
+    cmds:
+      - gofmt -s -w .
+      - golangci-lint fmt ./...
+
+  fmt-check:
+    desc: Check Go formatting
+    cmds:
+      - test -z "$(gofmt -l .)"
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: Run golangci-lint
+    env:
+      GOLANGCI_LINT_CACHE: "{{.ROOT_DIR}}/.task/golangci-lint"
+    cmds:
+      - golangci-lint run ./...
+
+  test:
+    desc: Run unit tests
+    cmds:
+      - go test ./...
+
+  test:race:
+    desc: Run tests with the race detector inside golang Docker image
+    cmds:
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src golang:1.27.4 go test -race ./...
+
+  test:integration:
+    desc: Run integration tests
+    cmds:
+      - echo "not yet implemented (starts in M1/M3)"
+
+  fuzz:
+    desc: Run fuzz tests (30s each)
+    cmds:
+      - echo "not yet implemented (starts in M4)"
+
+  vuln:
+    desc: Run govulncheck
+    cmds:
+      - govulncheck ./...
+
+  check:
+    desc: Run format check, vet, lint, and unit tests
+    deps: []
+    cmds:
+      - task: fmt-check
+      - task: vet
+      - task: lint
+      - task: test
+
+  build:
+    desc: Build all Go binaries
+    cmds:
+      - go build -ldflags "{{.LDFLAGS}}" -o bin/turnstile{{exeExt}} ./cmd/turnstile
+      - go build -ldflags "{{.LDFLAGS}}" -o bin/gradebook{{exeExt}} ./cmd/gradebook
+      - go build -ldflags "{{.LDFLAGS}}" -o bin/crowd{{exeExt}} ./cmd/crowd
+      - go build -ldflags "{{.LDFLAGS}}" -o bin/bench{{exeExt}} ./cmd/bench
+      - go build -ldflags "{{.LDFLAGS}}" -o bin/report{{exeExt}} ./cmd/report
+
+  up:
+    desc: Start infrastructure services via Docker Compose
+    cmds:
+      - docker compose {{.COMPOSE_FILES}} up -d redis postgres haproxy prometheus
+
+  down:
+    desc: Stop all Docker Compose services
+    cmds:
+      - docker compose {{.COMPOSE_FILES}} down
+
+  seed:
+    desc: Seed the gradebook database
+    cmds:
+      - echo "not yet implemented (starts in M1)"
+
+  logs:
+    desc: Tail Docker Compose logs
+    cmds:
+      - docker compose {{.COMPOSE_FILES}} logs -f
+
+  smoke:
+    desc: Run end-to-end smoke test
+    cmds:
+      - echo "not yet implemented (starts in M3)"
+
+  bench:
+    desc: "Run a single experiment (usage: task bench -- E2)"
+    cmds:
+      - echo "not yet implemented (starts in M1)"
+
+  bench:all:
+    desc: Run all experiments E0 through E6
+    cmds:
+      - echo "not yet implemented (starts in M5)"
+
+  report:final:
+    desc: Promote latest valid unscaled runs to results/
+    cmds:
+      - echo "not yet implemented (starts in M5)"
+
+  grafana:
+    desc: Start Grafana and print its URL
+    cmds:
+      - echo "not yet implemented (starts in M5)"

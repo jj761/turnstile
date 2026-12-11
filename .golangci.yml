@@ -1,0 +1,25 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - errcheck
+    - gosec
+    - govet
+    - misspell
+    - revive
+    - staticcheck
+  settings:
+    revive:
+      rules:
+        - name: var-naming
+        - name: exported
+  exclusions:
+    paths:
+      - results/
+
+formatters:
+  enable:
+    - gofumpt
