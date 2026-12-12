@@ -34,6 +34,8 @@ Full login -> Semester 8 transcript -> 8-semester consolidated marksheet flow ag
 
 ### 2. Web Surfaces & Live Screenshots
 
+All portal, waiting-room, capacity-shield, and admin cockpit views share the **Institutional Archival Ledger** interface—parchment surfaces, crisp hairline tables, tabular telemetry, strict Content Security Policy isolation on the waiting room, and responsive `390px` mobile layouts.
+
 | Surface | URL | Purpose | Preview |
 |---|---|---|---|
 | **Northfield Results Portal** | `http://localhost:8080` | Protected Gradebook student transcript app (`50,000` students, `2.4M` marks) | [portal-home.png](docs/media/portal-home.png) |
