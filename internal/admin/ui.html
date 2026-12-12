@@ -3,413 +3,735 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turnstile — Operations &amp; Admission Console</title>
+  <title>Turnstile Admission Controller — Operations Control Cockpit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0a0d14;
-      --surface: #131824;
-      --surface-alt: #1a2132;
-      --line: #232c3f;
-      --line-strong: #33415c;
-      --ink: #e9edf3;
-      --muted: #8891a1;
-      --accent: #5ab9fc;
-      --accent-soft: rgba(90, 185, 252, 0.14);
-      --ok: #34d399;
-      --ok-soft: rgba(52, 211, 153, 0.14);
-      --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.14);
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.14);
-      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --bg: #F7F4EE;
+      --surface: #FFFDF9;
+      --surface-recessed: #F6F3ED;
+      --surface-tint: #F7F4EE;
+      --border: #DED8CC;
+      --border-strong: #CBC6BD;
+      --gridline: #E5E0D5;
+      --ink: #1A1917;
+      --muted: #494740;
+      --muted-soft: #7A776F;
+      --oxblood: #8C2D2D;
+      --oxblood-bg: #FEF2F2;
+      --oxblood-border: #EBCACA;
+      --brass: #9A6B2F;
+      --brass-bg: #FBF6EE;
+      --brass-ink: #653E03;
+      --emerald: #2D5A43;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #BDE2CF;
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 15px;
-      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
-    }
-
-    .shell {
-      width: 100%;
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: clamp(18px, 3vw, 32px) clamp(16px, 3vw, 32px) 48px;
+      display: flex;
+      flex-direction: column;
     }
 
     .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 100%;
+    }
+    .nav-link {
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 2px;
+    }
+    .nav-link:hover { color: var(--ink); }
+    .nav-link.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--surface-tint);
+      color: var(--ink);
+      padding: 7px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #EFECE4; border-color: var(--border-strong); }
+    .btn-dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+    .btn-dark:hover { background: #312F2B; border-color: #312F2B; }
+    .btn-brass {
+      background: var(--brass-bg);
+      border-color: #D9C39E;
+      color: var(--brass-ink);
+    }
+    .btn-brass:hover { background: #F5EBDA; border-color: var(--brass); }
+    .btn-emerald {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+    .btn-emerald:hover { background: #DCFCE7; border-color: var(--emerald); }
+    .btn-oxblood {
+      background: var(--oxblood-bg);
+      border-color: var(--oxblood-border);
+      color: var(--oxblood);
+    }
+    .btn-oxblood:hover { background: #FEE2E2; border-color: var(--oxblood); }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .cockpit-head {
+      padding: 18px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 16px;
-      padding-bottom: 18px;
-      margin-bottom: 22px;
-      border-bottom: 1px solid var(--line);
     }
-
-    .brand {
+    .head-left {
       display: flex;
       align-items: center;
-      gap: 12px;
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 6px;
-      background: var(--surface-alt);
-      border: 1px solid var(--line-strong);
-      color: var(--accent);
-      display: grid;
-      place-items: center;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: clamp(18px, 2vw, 22px);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-sub {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .auth-bar {
-      display: flex;
-      align-items: center;
+      gap: 14px;
       flex-wrap: wrap;
+    }
+    .shield-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 2px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      color: var(--oxblood);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .cockpit-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .node-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 2px 8px;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 2px;
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+    }
+    .conn-pill.warn {
+      background: var(--brass-bg);
+      border-color: #D9C39E;
+      color: var(--brass-ink);
+    }
+    .conn-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .auth-form {
+      display: flex;
+      align-items: center;
       gap: 8px;
     }
-
-    .auth-bar label {
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    input, select, button {
-      font-family: inherit;
-      font-size: 14px;
-    }
-
-    .input, select {
-      min-height: 40px;
-      padding: 0 12px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
+    .input {
       font-family: var(--font-mono);
-    }
-
-    .input:focus, select:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-
-    .btn {
-      min-height: 40px;
-      padding: 0 14px;
-      border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface-alt);
+      font-size: 12.5px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 2px;
       color: var(--ink);
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+      padding: 7px 10px;
+      outline: none;
     }
-
-    .btn:hover {
-      border-color: var(--accent);
-      transform: translateY(-1px);
+    .input:focus {
+      border-color: var(--ink);
+      background: var(--surface);
     }
-
-    .btn:active { transform: translateY(0); }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #0a0d14;
-      font-weight: 600;
-    }
-
-    .btn-primary:hover {
-      background: #7cc8fd;
-      border-color: #7cc8fd;
-    }
-
-    .btn-warn {
-      background: var(--warn-soft);
-      border-color: rgba(251, 191, 36, 0.45);
-      color: var(--warn);
-    }
-
-    .btn-ok {
-      background: var(--ok-soft);
-      border-color: rgba(52, 211, 153, 0.45);
-      color: var(--ok);
-    }
-
-    .btn-danger {
-      background: var(--danger-soft);
-      border-color: rgba(248, 113, 113, 0.45);
-      color: var(--danger);
-    }
+    .tok-input { width: 210px; }
 
     .status-banner {
       display: none;
-      margin-bottom: 16px;
-      padding: 12px 14px;
-      border-radius: 6px;
-      background: var(--danger-soft);
-      border: 1px solid rgba(248, 113, 113, 0.4);
-      color: var(--danger);
+      padding: 11px 16px;
+      border-radius: 4px;
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood-border);
+      color: var(--oxblood);
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
+      font-weight: 500;
     }
-
     .status-banner.visible { display: block; }
 
-    .controls-grid {
+    /* Unified Divided 3-Column Primary Control Strip */
+    .controls-strip {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
     }
-
-    .ctrl-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 14px 16px;
+    .ctrl-pane {
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 12px;
+      border-right: 1px solid var(--border);
     }
-
-    .ctrl-title {
-      font-size: 12px;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
-
-    .ctrl-row {
+    .ctrl-pane:last-child { border-right: none; }
+    .ctrl-head {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 2px;
+    }
+    .pill-oxblood {
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood-border);
+      color: var(--oxblood);
+    }
+    .pill-emerald {
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+    }
+    .pill-brass {
+      background: var(--brass-bg);
+      border: 1px solid #D9C39E;
+      color: var(--brass-ink);
+    }
+
+    .sr-select {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .mode-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 7px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--surface-tint);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mode-btn:hover { background: #EFECE4; color: var(--ink); }
+    .mode-btn.selected {
+      background: var(--oxblood);
+      border-color: var(--oxblood);
+      color: var(--surface);
+    }
+    .pane-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pane-hint {
+      font-size: 12px;
+      color: var(--muted-soft);
+    }
+
+    .bounds-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .field-lbl {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--muted-soft);
+      margin-bottom: 4px;
+    }
+    .bounds-row .input { width: 100%; }
+
+    .release-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
 
-    .ctrl-row .input-sm {
-      width: 84px;
-    }
-
-    .kpi-grid {
+    /* Unified Telemetry Card (4 Primary + 4 Recessed Secondary) */
+    .telemetry-top {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
     }
-
-    .kpi {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 14px 16px;
+    .kpi-cell {
+      padding: 18px 20px;
+      border-right: 1px solid var(--border);
     }
-
+    .kpi-cell:last-child { border-right: none; }
     .kpi-label {
-      font-size: 12px;
-      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .kpi-oxblood { color: var(--oxblood); }
+    .sat-track {
+      margin-top: 10px;
+      height: 5px;
+      width: 100%;
+      background: #E6E1D6;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .sat-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--oxblood);
+      transition: width 0.3s ease;
     }
 
-    .kpi-val {
-      margin-top: 6px;
+    .telemetry-sub {
+      background: var(--surface-recessed);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .sub-cell {
+      padding: 12px 20px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sub-cell:last-child { border-right: none; }
+    .sub-label {
       font-family: var(--font-mono);
-      font-size: 20px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-soft);
+    }
+    .sub-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--ink);
     }
+    .sub-emerald { color: var(--emerald); }
 
+    /* Analytical Canvas Charts */
     .charts-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+      gap: 16px;
     }
-
     .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-
     .chart-head {
       display: flex;
-      justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 10px;
+      justify-content: space-between;
+      gap: 10px;
     }
-
     .chart-title {
       margin: 0;
-      font-size: 14px;
-      font-weight: 600;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
     }
-
     .chart-now {
       font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
     }
-
-    canvas {
+    .canvas-frame {
+      background: var(--surface-tint);
+      border: 1px solid #E8E3D9;
+      border-radius: 2px;
+      padding: 6px 6px 2px;
+    }
+    .chart-card canvas {
       display: block;
       width: 100%;
       height: 150px;
-      background: var(--bg);
-      border: 1px solid var(--line);
-      border-radius: 6px;
     }
 
-    @media (max-width: 1020px) {
-      .controls-grid,
-      .charts-grid {
-        grid-template-columns: 1fr;
-      }
-      .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted-soft);
     }
 
-    @media (max-width: 560px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 1024px) {
+      .controls-strip { grid-template-columns: 1fr; }
+      .ctrl-pane { border-right: none; border-bottom: 1px solid var(--border); }
+      .ctrl-pane:last-child { border-bottom: none; }
+      .telemetry-top, .telemetry-sub { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-cell:nth-child(2n), .sub-cell:nth-child(2n) { border-right: none; }
+      .kpi-cell, .sub-cell { border-bottom: 1px solid var(--border); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 14px; }
+      .nav-link:not(.active) { display: none; }
+      .auth-form { width: 100%; }
+      .tok-input { flex: 1; width: auto; }
+      .telemetry-top, .telemetry-sub { grid-template-columns: 1fr; }
+      .kpi-cell, .sub-cell { border-right: none; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 12h4l3-7 4 14 3-7h4"/>
-          </svg>
-        </span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" href="/">Northfield Institute of Technology</a>
+      <nav class="nav-group" aria-label="Operations Navigation">
+        <a class="nav-link" href="/">Metrics / Graph</a>
+        <a class="nav-link active" href="/admin/ui">Edge Status</a>
+        <button id="btn-poll" class="btn" type="button">Poll Now</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card cockpit-head">
+      <div class="head-left">
+        <div class="shield-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
         <div>
-          <h1>Turnstile Operations Cockpit</h1>
-          <span class="brand-sub">Cluster Admission Controller &amp; AIMD Concurrency Gate · Live 1s Polling</span>
+          <h1 class="cockpit-title">Turnstile Admission Controller</h1>
+          <div class="meta-row">
+            <span class="node-chip" id="node-badge">node: awaiting state</span>
+            <span class="conn-pill" id="conn-pill"><span class="conn-dot"></span><span id="conn-text">Connected</span></span>
+          </div>
         </div>
       </div>
 
-      <form id="auth-form" class="auth-bar">
-        <label for="tok">Admin Token</label>
-        <input id="tok" class="input" type="password" placeholder="Enter bearer token" autocomplete="current-password">
-        <button id="btn-auth" class="btn btn-primary" type="submit">Connect</button>
+      <form id="auth-form" class="auth-form">
+        <input id="tok" class="input tok-input" type="password" autocomplete="off" placeholder="Bearer token (admin)">
+        <button id="btn-auth" class="btn btn-dark" type="submit">Connect</button>
       </form>
-    </header>
+    </section>
 
-    <div id="err" class="status-banner" role="status"></div>
+    <div id="err" class="status-banner" role="alert"></div>
 
-    <section class="controls-grid" aria-label="Cluster controls">
-      <div class="ctrl-card">
-        <span class="ctrl-title">Admission Mode</span>
-        <div class="ctrl-row">
-          <select id="mode" aria-label="Select admission mode">
-            <option value="off">off (direct pass-through)</option>
-            <option value="limiter">limiter (AIMD gate only)</option>
-            <option value="auto">auto (queue on overload)</option>
-            <option value="always">always (forced waiting room)</option>
-          </select>
-          <button id="btn-mode" class="btn btn-primary" type="button">Apply Mode</button>
+    <section class="card controls-strip" aria-label="Admission Controls">
+      <div class="ctrl-pane">
+        <div class="ctrl-head">
+          <span class="ctrl-label">Admission Mode</span>
+          <span class="pill pill-oxblood" id="badge-mode">AUTO</span>
+        </div>
+        <select id="mode" class="sr-select" aria-label="Admission Mode">
+          <option value="off">off</option>
+          <option value="auto">auto</option>
+          <option value="always">always</option>
+          <option value="prequeue">prequeue</option>
+        </select>
+        <div class="mode-grid" role="group" aria-label="Select admission mode">
+          <button type="button" class="mode-btn" data-mode="off">Off</button>
+          <button type="button" class="mode-btn selected" data-mode="auto">Auto</button>
+          <button type="button" class="mode-btn" data-mode="always">Always</button>
+          <button type="button" class="mode-btn" data-mode="prequeue">Prequeue</button>
+        </div>
+        <div class="pane-foot">
+          <span class="pane-hint">Staged change requires Apply</span>
+          <button id="btn-mode" class="btn btn-dark" type="button">Apply</button>
         </div>
       </div>
 
-      <div class="ctrl-card">
-        <span class="ctrl-title">Admission Rate Bounds (req/s)</span>
-        <div class="ctrl-row">
-          <input id="rate-min" class="input input-sm" type="number" min="1" max="100000" step="5" value="20" aria-label="Minimum admission rate">
-          <input id="rate-max" class="input input-sm" type="number" min="1" max="100000" step="10" value="300" aria-label="Maximum admission rate">
-          <button id="btn-rate" class="btn" type="button">Set Bounds</button>
+      <div class="ctrl-pane">
+        <div class="ctrl-head">
+          <span class="ctrl-label">Min / Max Rate Bounds</span>
+          <span class="pill pill-emerald" id="bounds-status">Dynamic</span>
+        </div>
+        <div class="bounds-row">
+          <div>
+            <label class="field-lbl" for="rate-min">Min (req/s)</label>
+            <input id="rate-min" class="input" type="number" min="1" max="100000" value="5">
+          </div>
+          <div>
+            <label class="field-lbl" for="rate-max">Max (req/s)</label>
+            <input id="rate-max" class="input" type="number" min="1" max="100000" value="500">
+          </div>
+          <button id="btn-rate" class="btn btn-dark" type="button">Set</button>
+        </div>
+        <div class="pane-foot">
+          <span class="pane-hint">AIMD admission controller envelope</span>
         </div>
       </div>
 
-      <div class="ctrl-card">
-        <span class="ctrl-title">Queue Lifecycle Actions</span>
-        <div class="ctrl-row">
-          <button id="btn-pause" class="btn btn-warn" type="button">Pause Release</button>
-          <button id="btn-resume" class="btn btn-ok" type="button">Resume</button>
-          <button id="btn-reset" class="btn btn-danger" type="button">Reset Queue</button>
+      <div class="ctrl-pane">
+        <div class="ctrl-head">
+          <span class="ctrl-label">Queue Release Controls</span>
+          <span class="pill pill-emerald" id="badge-release">Active</span>
+        </div>
+        <div class="release-row">
+          <button id="btn-pause" class="btn btn-brass" type="button">Pause</button>
+          <button id="btn-resume" class="btn btn-emerald" type="button">Resume</button>
+          <button id="btn-reset" class="btn btn-oxblood" type="button">Reset Queue</button>
+        </div>
+        <div class="pane-foot">
+          <span class="pane-hint">Immediate cluster-wide state mutation</span>
         </div>
       </div>
     </section>
 
-    <section class="kpi-grid" aria-label="Cluster state summary">
-      <div class="kpi"><div class="kpi-label">Active Mode</div><div class="kpi-val" id="v-mode">—</div></div>
-      <div class="kpi"><div class="kpi-label">Cluster Leader</div><div class="kpi-val" id="v-leader">—</div></div>
-      <div class="kpi"><div class="kpi-label">Queue Waiting</div><div class="kpi-val" id="v-waiting">0</div></div>
-      <div class="kpi"><div class="kpi-label">Served / Sequence</div><div class="kpi-val" id="v-seq">0 / 0</div></div>
-      <div class="kpi"><div class="kpi-label">Admit Rate</div><div class="kpi-val" id="v-rate">0/s</div></div>
-      <div class="kpi"><div class="kpi-label">Active Pass Holders</div><div class="kpi-val" id="v-active">0</div></div>
-      <div class="kpi"><div class="kpi-label">Gate Inflight / Limit</div><div class="kpi-val" id="v-gate">0 / 0</div></div>
-      <div class="kpi"><div class="kpi-label">Redeem Ratio</div><div class="kpi-val" id="v-redeem">1.00</div></div>
+    <section class="card" aria-label="Cluster state summary">
+      <div class="telemetry-top">
+        <div class="kpi-cell">
+          <div class="kpi-label">Active Mode</div>
+          <div class="kpi-val kpi-oxblood" id="v-mode">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Queue Waiting</div>
+          <div class="kpi-val" id="v-waiting">0</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Admit Rate</div>
+          <div class="kpi-val" id="v-rate">0/s</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Gate Inflight / Limit</div>
+          <div class="kpi-val" id="v-gate">0 / 0</div>
+          <div class="sat-track"><div class="sat-fill" id="v-gate-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="telemetry-sub">
+        <div class="sub-cell">
+          <span class="sub-label">Cluster Leader</span>
+          <span class="sub-val" id="v-leader">—</span>
+        </div>
+        <div class="sub-cell">
+          <span class="sub-label">Served / Sequence</span>
+          <span class="sub-val" id="v-seq">0 / 0</span>
+        </div>
+        <div class="sub-cell">
+          <span class="sub-label">Active Pass Holders</span>
+          <span class="sub-val" id="v-active">0</span>
+        </div>
+        <div class="sub-cell">
+          <span class="sub-label">Redeem Ratio</span>
+          <span class="sub-val sub-emerald" id="v-redeem">1.00</span>
+        </div>
+      </div>
     </section>
 
     <section class="charts-grid" aria-label="Real-time cluster telemetry">
-      <article class="chart-card">
+      <article class="card chart-card">
         <div class="chart-head">
           <h2 class="chart-title">Waiting Room Depth</h2>
           <span class="chart-now" id="now-wait">0</span>
         </div>
-        <canvas id="c-wait" width="380" height="150"></canvas>
+        <div class="canvas-frame">
+          <canvas id="c-wait" width="380" height="150"></canvas>
+        </div>
       </article>
 
-      <article class="chart-card">
+      <article class="card chart-card">
         <div class="chart-head">
           <h2 class="chart-title">Admission Rate (req/s)</h2>
           <span class="chart-now" id="now-rate">0/s</span>
         </div>
-        <canvas id="c-rate" width="380" height="150"></canvas>
+        <div class="canvas-frame">
+          <canvas id="c-rate" width="380" height="150"></canvas>
+        </div>
       </article>
 
-      <article class="chart-card">
+      <article class="card chart-card">
         <div class="chart-head">
           <h2 class="chart-title">Gate Inflight vs Limit</h2>
           <span class="chart-now" id="now-inf">0 / 0</span>
         </div>
-        <canvas id="c-inf" width="380" height="150"></canvas>
+        <div class="canvas-frame">
+          <canvas id="c-inf" width="380" height="150"></canvas>
+        </div>
       </article>
     </section>
-  </div>
+  </main>
+
+  <footer class="footer">
+    Northfield Institute of Technology · Turnstile Operations Control Cockpit · Institutional Archival Telemetry
+  </footer>
 
   <script>
     (function () {
       var hist = { wait: [], rate: [], inf: [], lim: [] };
       var tokInput = document.getElementById("tok");
       var modeSelect = document.getElementById("mode");
+      var modeButtons = document.querySelectorAll(".mode-btn");
       var modeDirty = false;
       var pollTimer = null;
-      modeSelect.addEventListener("change", function () { modeDirty = true; });
+
+      function syncModeUI(val) {
+        modeSelect.value = val;
+        modeButtons.forEach(function (btn) {
+          btn.classList.toggle("selected", btn.getAttribute("data-mode") === val);
+        });
+      }
+
+      modeSelect.addEventListener("change", function () {
+        modeDirty = true;
+        syncModeUI(modeSelect.value);
+      });
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          modeDirty = true;
+          syncModeUI(btn.getAttribute("data-mode"));
+        });
+      });
+
       try {
         var saved = sessionStorage.getItem("ts_admin_tok");
         if (saved) tokInput.value = saved;
@@ -423,6 +745,13 @@
           try { sessionStorage.setItem("ts_admin_tok", t); } catch (e) {}
         }
         return h;
+      }
+
+      function setConnected(ok, label) {
+        var pill = document.getElementById("conn-pill");
+        var txt = document.getElementById("conn-text");
+        pill.classList.toggle("warn", !ok);
+        txt.textContent = label || (ok ? "Connected" : "Auth Required");
       }
 
       function showErr(msg) {
@@ -439,7 +768,7 @@
         var h = c.height;
         ctx.clearRect(0, 0, w, h);
 
-        ctx.strokeStyle = "#1e2638";
+        ctx.strokeStyle = "#E5E0D5";
         ctx.lineWidth = 1;
         for (var g = 1; g < 4; g++) {
           var gy = Math.round((h / 4) * g) + 0.5;
@@ -455,8 +784,10 @@
           for (var j = 0; j < seriesB.length; j++) if (seriesB[j] > max) max = seriesB[j];
         }
 
-        function trace(arr, color, fill) {
+        function trace(arr, color, fill, dashed) {
           if (arr.length < 2) return;
+          ctx.save();
+          if (dashed) ctx.setLineDash([4, 4]);
           ctx.strokeStyle = color;
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -467,8 +798,16 @@
             else ctx.lineTo(x, y);
           }
           ctx.stroke();
+          ctx.restore();
           if (fill) {
-            ctx.lineTo((w - 4), h);
+            ctx.beginPath();
+            for (var f = 0; f < arr.length; f++) {
+              var fx = (f / Math.max(1, arr.length - 1)) * (w - 8) + 4;
+              var fy = h - 10 - (arr[f] / max) * (h - 22);
+              if (f === 0) ctx.moveTo(fx, fy);
+              else ctx.lineTo(fx, fy);
+            }
+            ctx.lineTo(w - 4, h);
             ctx.lineTo(4, h);
             ctx.closePath();
             ctx.fillStyle = fill;
@@ -476,8 +815,8 @@
           }
         }
 
-        if (seriesB) trace(seriesB, colorB, null);
-        trace(seriesA, colorA, colorA.replace(")", ", 0.14)").replace("rgb(", "rgba("));
+        if (seriesB) trace(seriesB, colorB, null, true);
+        trace(seriesA, colorA, colorA.replace(")", ", 0.14)").replace("rgb(", "rgba("), false);
       }
 
       async function poll() {
@@ -485,19 +824,36 @@
           var r = await fetch("/admin/state", { headers: headers() });
           if (r.status === 401) {
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            setConnected(false, "Auth Required");
             showErr("Enter admin bearer token and click Connect to unlock live telemetry");
             return;
           }
           if (!r.ok) {
+            setConnected(false, "HTTP " + r.status);
             showErr("API " + r.status + " — telemetry request failed");
             return;
           }
           showErr("");
+          setConnected(true, "Connected");
           var d = await r.json();
+
+          document.getElementById("node-badge").textContent = "node: " + (d.node_id || "edge-1");
+          document.getElementById("badge-mode").textContent = String(d.mode || "auto").toUpperCase();
+
+          var relBadge = document.getElementById("badge-release");
+          if (d.paused) {
+            relBadge.textContent = "Paused";
+            relBadge.className = "pill pill-brass";
+          } else {
+            relBadge.textContent = "Active";
+            relBadge.className = "pill pill-emerald";
+          }
+
           document.getElementById("v-mode").textContent = d.mode + (d.paused ? " · PAUSED" : (d.room_active ? " · ROOM ON" : ""));
           document.getElementById("v-leader").textContent = d.is_leader ? (d.node_id + " (leader)") : (d.leader || d.node_id);
           document.getElementById("v-waiting").textContent = d.waiting;
           document.getElementById("v-seq").textContent = d.served_upto + " / " + d.seq;
+
           var rateStr = Math.round(d.admit_rate) + "/s";
           if (d.max_rate > 0) {
             rateStr += " (" + Math.round(d.min_rate) + "–" + Math.round(d.max_rate) + ")";
@@ -505,10 +861,14 @@
           document.getElementById("v-rate").textContent = rateStr;
           document.getElementById("v-active").textContent = d.active_users;
           document.getElementById("v-gate").textContent = d.gate_inflight + " / " + d.gate_limit + " (" + d.gate_waiters + "w)";
+          var satPct = d.gate_limit > 0 ? Math.min(100, Math.round((d.gate_inflight / d.gate_limit) * 100)) : 0;
+          document.getElementById("v-gate-bar").style.width = satPct + "%";
           document.getElementById("v-redeem").textContent = Number(d.redeem_ratio || 1).toFixed(2);
+
           if (!modeDirty && document.activeElement !== modeSelect) {
-            modeSelect.value = d.mode;
+            syncModeUI(d.mode);
           }
+
           document.getElementById("now-wait").textContent = String(d.waiting);
           document.getElementById("now-rate").textContent = Math.round(d.admit_rate) + "/s";
           document.getElementById("now-inf").textContent = d.gate_inflight + " / " + d.gate_limit;
@@ -521,10 +881,11 @@
             if (hist[k].length > 60) hist[k].shift();
           });
 
-          drawChart("c-wait", hist.wait, "rgb(90, 185, 252)");
-          drawChart("c-rate", hist.rate, "rgb(52, 211, 153)");
-          drawChart("c-inf", hist.inf, "rgb(251, 191, 36)", hist.lim, "rgba(136, 145, 161, 0.5)");
+          drawChart("c-wait", hist.wait, "rgb(140, 45, 45)");
+          drawChart("c-rate", hist.rate, "rgb(45, 90, 67)");
+          drawChart("c-inf", hist.inf, "rgb(154, 107, 47)", hist.lim, "rgba(140, 45, 45, 0.5)");
         } catch (err) {
+          setConnected(false, "Disconnected");
           showErr(String(err));
         }
       }
@@ -547,10 +908,12 @@
         if (!pollTimer) pollTimer = setInterval(poll, 1000);
         poll();
       }
+
       document.getElementById("auth-form").addEventListener("submit", function (e) {
         e.preventDefault();
         startPolling();
       });
+      document.getElementById("btn-poll").onclick = function () { poll(); };
       document.getElementById("btn-mode").onclick = function () {
         modeDirty = false;
         post("/admin/mode", { mode: modeSelect.value });
@@ -558,6 +921,7 @@
       document.getElementById("btn-rate").onclick = function () {
         var min = Number(document.getElementById("rate-min").value);
         var max = Number(document.getElementById("rate-max").value);
+        document.getElementById("bounds-status").textContent = "Custom";
         post("/admin/rate", { min: min, max: max });
       };
       document.getElementById("btn-pause").onclick = function () { post("/admin/pause"); };

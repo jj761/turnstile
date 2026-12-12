@@ -2,83 +2,81 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Login — Northfield Institute of Technology</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Sign In — Northfield Results Portal</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to login form</a>
+<body class="page-shell">
+  <a class="skip-link" href="#main-content">Skip to sign-in form</a>
 
-  <div class="utility-bar">
-    <div class="utility-bar__inner">
-      <span>NORTHFIELD INSTITUTE OF TECHNOLOGY · OFFICE OF THE REGISTRAR</span>
-      <span class="utility-bar__meta"><span class="pulse-dot" aria-hidden="true"></span>STUDENT AUTHENTICATION</span>
-    </div>
-  </div>
-
-  <div class="portal-shell">
-    <header class="site-header">
+  <header class="topbar">
+    <div class="container topbar__inner">
       <a class="brand" href="/">
-        <span class="brand__crest" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19V5l8-3 8 3v14"/>
-            <path d="M9 21V9h6v12"/>
+        <span class="brand__icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-5 10 5H2z" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
-        <span>
+        <span class="brand__text">
           <span class="brand__title">Northfield Results Portal</span>
-          <span class="brand__sub">Student Examination Identity Check</span>
         </span>
       </a>
-      <nav class="site-nav" aria-label="Portal navigation">
-        <a class="nav-link" href="/">Portal Overview</a>
-      </nav>
-    </header>
+      <a class="btn btn--secondary" href="/">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M19 12H5M11 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Back to Portal</span>
+      </a>
+    </div>
+  </header>
 
-    <main id="main-content" class="page-body enter" data-page="login">
-      <div class="auth-layout">
-        <div>
-          <span class="eyebrow">Step 1 of 1 · Identity Verification</span>
-          <h1 class="auth-heading">Inspect your verified semester record.</h1>
-          <p class="hero-lead">
-            Enter your assigned Northfield Institute roll number and examination passphrase to open
-            your Semester 8 report and full consolidated transcript.
+  <main id="main-content" class="main-area" data-page="login">
+    <div class="container">
+      <div class="auth-grid">
+        <section>
+          <span class="eyebrow-badge">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Office of the Registrar · Academic Ledger</span>
+          </span>
+          <h1 class="display-h1">Academic Identity Verification</h1>
+          <p class="lead-copy">
+            Authenticate with your institutional roll number and portal credentials to access
+            verified semester transcripts, grade ledgers, and official examination results.
           </p>
 
-          <div class="panel panel--muted">
-            <div class="panel__head">
-              <h2 class="panel__title">Credential Format Guide</h2>
-              <span class="tag tag--accent">SEEDED COHORT</span>
+          <div class="card cohort-box">
+            <div class="cohort-box__head">
+              <strong style="font-size:13px;">Seeded Cohort Reference</strong>
+              <span class="kv-row__v--mono" style="color:var(--ink-muted);">AY 2024–2025</span>
             </div>
-            <dl class="ledger-list">
-              <div class="ledger-row">
-                <dt>Sample Roll Number</dt>
-                <dd>NIT2024-00001</dd>
-              </div>
-              <div class="ledger-row">
-                <dt>Sample Password</dt>
-                <dd>pass-NIT2024-00001</dd>
-              </div>
-              <div class="ledger-row">
-                <dt>Cohort Span</dt>
-                <dd>NIT2024-00001 .. 50000</dd>
-              </div>
-            </dl>
-            <div class="sample-creds">
-              Any seeded student follows <code>pass-&lt;roll_no&gt;</code>, for example
-              <code>NIT2024-00042</code> / <code>pass-NIT2024-00042</code>.
+            <div class="cohort-row">
+              <span>Sample Roll Number</span>
+              <button id="fill-sample" class="sample-btn" type="button" title="Click to populate sample credentials">
+                <span>NIT2024-00001</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="cohort-row">
+              <span>Password Rule</span>
+              <span class="code-chip code-chip--neutral">pass-&lt;roll_no&gt;</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <section class="panel" aria-labelledby="login-heading">
-          <div class="panel__head">
-            <h2 id="login-heading" class="panel__title">Student Sign In</h2>
-            <span class="tag tag--ok">SESSION ISSUE</span>
+        <section class="card auth-card" aria-labelledby="signin-heading">
+          <div class="auth-card__head">
+            <div>
+              <h2 id="signin-heading" class="card__title-serif">Student Sign In</h2>
+              <p class="auth-card__sub">Enter your registrar-issued credentials</p>
+            </div>
+            <span class="code-chip code-chip--neutral">Registrar Session</span>
           </div>
 
           {{if .Error}}
-          <div class="banner" role="alert">{{.Error}}</div>
+          <div class="alert-error" role="alert">{{.Error}}</div>
           {{end}}
 
           <form method="POST" action="/login">
@@ -86,20 +84,63 @@
               <label for="roll_no">Institute Roll Number</label>
               <input id="roll_no" name="roll_no" type="text" required autocomplete="username" placeholder="NIT2024-00001">
             </div>
+
             <div class="field">
               <label for="password">Portal Password</label>
-              <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="pass-NIT2024-00001">
+              <div class="input-wrap">
+                <input id="password" name="password" class="has-toggle" type="password" required autocomplete="current-password" placeholder="Enter portal password">
+                <button id="toggle-pw" class="toggle-pw" type="button" aria-label="Toggle password visibility">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
             </div>
-            <button class="btn btn--full" type="submit">Access Examination Results</button>
+
+            <button class="btn btn--primary btn--full" type="submit">
+              <span>Access Examination Results</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
           </form>
+
+          <div class="auth-card__foot">
+            <span>Protected under Institutional Examination Policy</span>
+            <span class="kv-row__v--mono">COHORT 50K</span>
+          </div>
         </section>
       </div>
-    </main>
+    </div>
+  </main>
 
-    <footer class="site-footer">
-      <span>Office of the Registrar · Northfield Institute of Technology</span>
-      <span>Session expires automatically upon sign out</span>
-    </footer>
-  </div>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span>© 2025 Northfield Institute of Technology · Office of the Registrar</span>
+      <span>Session expires cleanly upon sign out</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var fill = document.getElementById("fill-sample");
+      var roll = document.getElementById("roll_no");
+      var pw = document.getElementById("password");
+      var tog = document.getElementById("toggle-pw");
+      if (fill && roll && pw) {
+        fill.addEventListener("click", function () {
+          roll.value = "NIT2024-00001";
+          pw.value = "pass-NIT2024-00001";
+          roll.focus();
+        });
+      }
+      if (tog && pw) {
+        tog.addEventListener("click", function () {
+          pw.type = pw.type === "password" ? "text" : "password";
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

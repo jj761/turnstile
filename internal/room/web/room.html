@@ -3,113 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}} — Turnstile Admission Gate</title>
+  <title>{{.Title}} — Virtual Waiting Room</title>
   <link rel="stylesheet" href="/__turnstile/assets/room.css">
   <script src="/__turnstile/assets/room.js" defer></script>
 </head>
-<body data-turnstile="room" data-event="{{.EventID}}" data-return="{{.ReturnTo}}">
-  <a class="skip-link" href="#main-room">Skip to queue status</a>
-
-  <div class="room-shell">
-    <header class="room-topbar">
-      <div class="room-brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="4" width="18" height="16" rx="2"/>
-            <path d="M8 12h8"/>
-            <path d="M12 8v8"/>
-          </svg>
-        </span>
+<body class="gate-body" data-turnstile="room" data-event="{{.EventID}}" data-return="{{.ReturnTo}}">
+  <header class="gate-header">
+    <div class="gate-header-inner">
+      <div class="gate-brand">
+        <div class="gate-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 1 1 4 0v2"/></svg>
+        </div>
         <div>
-          <span class="brand-name">Turnstile Admission Gate</span>
-          <span class="brand-event">Event · {{.EventID}}</span>
+          <div class="gate-inst">Northfield Institute of Technology</div>
+          <div class="gate-sub">Turnstile Admission Gate · {{.EventID}}</div>
         </div>
       </div>
-      <div class="stream-pill">
-        <span class="stream-dot" aria-hidden="true"></span>
-        <span>LIVE TELEMETRY STREAM</span>
-      </div>
-    </header>
+      <nav class="gate-nav" aria-label="Portal Navigation">
+        <a class="gate-nav-link gate-nav-active" href="{{.ReturnTo}}">Results Portal</a>
+        <a class="gate-nav-link" href="/admin/ui">Edge Status</a>
+        <a class="gate-refresh" href="">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          <span>Refresh Session</span>
+        </a>
+      </nav>
+    </div>
+  </header>
 
-    <main id="main-room" class="room-grid">
-      <section class="panel panel-main" aria-labelledby="ts-title">
-        <div class="panel-head">
-          <div id="ts-status-box" class="state-chip">
-            <span class="state-dot" aria-hidden="true"></span>
-            <span id="ts-state">Connecting…</span>
+  <main class="gate-main">
+    <div class="gate-grid">
+      <section class="gate-card gate-left" aria-labelledby="ts-title">
+        <div>
+          <div class="status-pill" id="ts-status-box">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="ts-state">Checking admission status…</span>
           </div>
-          <span class="tag-mono">SHA-256 EDGE GATE</span>
+
+          <h1 class="gate-title" id="ts-title">{{.Title}}</h1>
+          <p class="gate-copy">{{.Message}}</p>
+
+          <div class="progress-block">
+            <div class="progress-track" role="progressbar" aria-label="Queue progress">
+              <div class="progress-fill" id="ts-bar"></div>
+            </div>
+            <div class="progress-meta">
+              <span>Position Update</span>
+              <span>Automated Admission</span>
+            </div>
+          </div>
         </div>
 
-        <h1 id="ts-title" class="room-title">{{.Title}}</h1>
-        <p class="room-message">{{.Message}}</p>
-
-        <div class="progress-block">
-          <div class="progress-labels">
-            <span>Queue Admission Progress</span>
-            <span>Automated Redirect on Release</span>
-          </div>
-          <div class="progress-track" role="progressbar" aria-label="Queue position progress">
-            <div class="progress-fill" id="ts-bar"></div>
-          </div>
-        </div>
-
-        <ol class="stages" aria-label="Admission stages">
-          <li class="stage">
-            <span class="stage-num">01</span>
-            <span>Ticket Assigned</span>
+        <ol class="pipeline">
+          <li class="pipe-step">
+            <div class="pipe-id">01 · Ticket Assigned</div>
+            <div class="pipe-state pipe-ok">Verified</div>
           </li>
-          <li class="stage">
-            <span class="stage-num">02</span>
-            <span>Browser Proof Verified</span>
+          <li class="pipe-step">
+            <div class="pipe-id">02 · Edge Proof Verified</div>
+            <div class="pipe-state pipe-ok">Verified</div>
           </li>
-          <li class="stage">
-            <span class="stage-num">03</span>
-            <span>Portal Handover</span>
+          <li class="pipe-step">
+            <div class="pipe-id">03 · Portal Handover</div>
+            <div class="pipe-state pipe-active">Automated</div>
           </li>
         </ol>
-
-        <p id="ts-hint" class="room-hint">
-          Keep this tab open. Your pass redeems automatically as soon as upstream capacity opens.
-        </p>
       </section>
 
-      <aside class="panel panel-metrics" aria-label="Live queue telemetry">
-        <div class="panel-head">
-          <h2 class="metrics-heading">Queue Position</h2>
-          <span class="tag-mono">FIFO</span>
+      <aside class="gate-card gate-right" aria-label="Queue Telemetry">
+        <div>
+          <div class="ahead-label">People Ahead</div>
+          <div class="ahead-row">
+            <span class="ahead-num" id="ts-ahead">—</span>
+            <span class="ahead-tag">active</span>
+          </div>
         </div>
 
-        <div class="ahead-hero">
-          <span class="metric-label">Requests Ahead of You</span>
-          <span id="ts-ahead" class="ahead-value">—</span>
-        </div>
-
-        <dl class="metric-rows">
-          <div class="metric-row">
+        <dl class="kv-list">
+          <div class="kv-row">
             <dt>Queue Ticket</dt>
-            <dd id="ts-ticket">—</dd>
+            <dd class="mono-val" id="ts-ticket">—</dd>
           </div>
-          <div class="metric-row">
+          <div class="kv-row">
             <dt>Estimated Wait</dt>
-            <dd id="ts-eta">—</dd>
+            <dd class="mono-val eta-ok" id="ts-eta">—</dd>
           </div>
-          <div class="metric-row">
+          <div class="kv-row">
             <dt>Destination</dt>
-            <dd class="metric-dest">{{.ReturnTo}}</dd>
+            <dd class="mono-val dest-val" title="{{.ReturnTo}}">{{.ReturnTo}}</dd>
           </div>
         </dl>
 
-        <p class="metrics-footnote">
-          Refreshing manually preserves your ticket sequence via signed HTTP-only cookie.
-        </p>
+        <div class="hint-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <p id="ts-hint">Your place is saved automatically. Do not close or manually refresh unless this page stalls.</p>
+        </div>
       </aside>
-    </main>
+    </div>
+  </main>
 
-    <footer class="room-footer">
-      <span>Protected by Turnstile Queue &amp; AIMD Concurrency Gate</span>
-      <span>No page reload required</span>
-    </footer>
-  </div>
+  <footer class="gate-footer">
+    Northfield Institute of Technology · Turnstile Edge Protection · Automatic admission without refresh
+  </footer>
 </body>
 </html>

@@ -7,7 +7,17 @@
   <title>{{.Title}} — Service Busy</title>
   <link rel="stylesheet" href="/__turnstile/busy.css">
 </head>
-<body>
+<body class="busy-body">
+  <header class="busy-header">
+    <div class="busy-header-inner">
+      <div class="busy-brand">
+        <span class="busy-mark" aria-hidden="true">N</span>
+        <span>Northfield Institute of Technology</span>
+      </div>
+      <span class="busy-sub">Turnstile Admission Controller · Capacity Shield</span>
+    </div>
+  </header>
+
   <div class="busy-wrap">
     <main class="busy-card" data-turnstile="busy">
       <div class="busy-head">
@@ -17,11 +27,13 @@
         </span>
         <span class="busy-code">HTTP 503 · SHED</span>
       </div>
-      <h1>{{.Title}} is temporarily at capacity.</h1>
+
+      <h1 class="busy-title">{{.Title}} is temporarily at capacity.</h1>
       <p class="busy-copy">
         Turnstile's adaptive concurrency gate is shedding overflow requests to prevent cascading
-        upstream saturation. This page retries automatically without losing your place.
+        upstream saturation. Your session will retry automatically without losing your place.
       </p>
+
       <div class="busy-meta">
         <span>Automatic retry scheduled</span>
         <span class="busy-retry">Retrying in {{.RetryAfter}}s…</span>

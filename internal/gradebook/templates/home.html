@@ -2,102 +2,158 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Northfield Institute of Technology — Results Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Northfield Results Portal · Office of the Registrar</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body class="page-shell">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <div class="utility-bar">
-    <div class="utility-bar__inner">
-      <span>NORTHFIELD INSTITUTE OF TECHNOLOGY · OFFICE OF THE REGISTRAR</span>
-      <span class="utility-bar__meta"><span class="pulse-dot" aria-hidden="true"></span>SPRING 2025 CONVOCATION LEDGER</span>
-    </div>
-  </div>
-
-  <div class="portal-shell">
-    <header class="site-header">
+  <header class="topbar">
+    <div class="container topbar__inner">
       <a class="brand" href="/">
-        <span class="brand__crest" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 19V5l8-3 8 3v14"/>
-            <path d="M9 21V9h6v12"/>
+        <span class="brand__icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 5.5C4 4.67 4.67 4 5.5 4h13c.83 0 1.5.67 1.5 1.5v10c0 3.04-3.58 5-8 5s-8-1.96-8-5v-10z"/>
+            <path d="M8.5 8.5v7M15.5 8.5v7M8.5 8.5l7 7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
-        <span>
+        <span class="brand__text">
           <span class="brand__title">Northfield Results Portal</span>
-          <span class="brand__sub">Official Academic Transcript &amp; Examination Registry</span>
         </span>
       </a>
-      <nav class="site-nav" aria-label="Portal navigation">
-        <a class="nav-link nav-link--primary" href="/login">Student Sign In</a>
-      </nav>
-    </header>
 
-    <main id="main-content" class="page-body enter" data-page="home">
-      <section class="hero-grid" aria-labelledby="hero-heading">
-        <div>
-          <span class="eyebrow">Academic Session 2024–2025 · Registrar Ledger</span>
-          <h1 id="hero-heading" class="hero-title">Verified Semester Marks and Academic Standing.</h1>
-          <p class="hero-lead">
-            Enrolled students can authenticate with their institute roll number to inspect itemized
-            course grades, semester SGPA, cumulative CGPA, and official batch rank across eight terms.
+      <div class="topbar__actions">
+        <span class="status-pill hide-sm">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Spring 2025 Ledger Open</span>
+        </span>
+        <a class="btn btn--primary" href="/login">Student Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-area" data-page="home">
+    <div class="container">
+      <div class="hero-grid">
+        <section aria-labelledby="hero-heading">
+          <span class="eyebrow-badge">OFFICE OF THE REGISTRAR · SPRING 2025</span>
+          <h1 id="hero-heading" class="display-h1">
+            Official Academic Standing &amp; Semester Transcripts.
+          </h1>
+          <p class="lead-copy">
+            Access verified course grades, official SGPA calculations, and institutional academic standing
+            issued by the Northfield Institute of Technology Office of the Registrar.
           </p>
-          <div class="hero-actions">
-            <a class="btn" href="/login">Sign in with Roll Number</a>
+          <div class="cta-row">
+            <a class="btn btn--primary btn--lg" href="/login">
+              <span>Sign in with Roll Number</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a class="btn btn--secondary btn--lg" href="#release-specimen">Inspect Specimen</a>
           </div>
-          <div class="facts-strip">
-            <div>
-              <span class="fact__val">50,000</span>
-              <span class="fact__lbl">Registered Student Records</span>
-            </div>
-            <div>
-              <span class="fact__val">2,400,000</span>
-              <span class="fact__lbl">Graded Course Entries</span>
-            </div>
-            <div>
-              <span class="fact__val">Sem 1 – 8</span>
-              <span class="fact__lbl">Consolidated Transcripts</span>
-            </div>
-          </div>
-        </div>
 
-        <aside class="panel" aria-labelledby="dispatch-heading">
-          <div class="panel__head">
-            <h2 id="dispatch-heading" class="panel__title">Examination Release Bulletin</h2>
-            <span class="tag tag--ok">LEDGER OPEN</span>
+          <div class="index-strip">
+            <div class="index-item">
+              <span class="index-item__val">50,000</span>
+              <span class="index-item__lbl">Enrolled Students</span>
+            </div>
+            <div class="index-item">
+              <span class="index-item__val">2,400,000</span>
+              <span class="index-item__lbl">Verified Marks</span>
+            </div>
+            <div class="index-item">
+              <span class="index-item__val">Semesters 1–8</span>
+              <span class="index-item__lbl">Academic Standing</span>
+            </div>
           </div>
-          <dl class="ledger-list">
-            <div class="ledger-row">
-              <dt>Release Window</dt>
-              <dd>May 2025 Final Standing</dd>
+        </section>
+
+        <aside id="release-specimen" class="card" aria-labelledby="specimen-heading">
+          <div class="card__head">
+            <h2 id="specimen-heading" class="card__title-serif">Spring 2025 Release Ledger</h2>
+            <span class="code-chip">REG-2025-S8</span>
+          </div>
+
+          <dl class="kv-list">
+            <div class="kv-row">
+              <dt class="kv-row__k">Release Window</dt>
+              <dd class="kv-row__v">May 2025 Final Standing</dd>
             </div>
-            <div class="ledger-row">
-              <dt>Sample Roll Format</dt>
-              <dd>NIT2024-00001</dd>
+            <div class="kv-row">
+              <dt class="kv-row__k">Roll Format</dt>
+              <dd class="kv-row__v kv-row__v--mono">NIT2024-00001 .. 50000</dd>
             </div>
-            <div class="ledger-row">
-              <dt>Roll Range</dt>
-              <dd>00001 — 50000</dd>
-            </div>
-            <div class="ledger-row">
-              <dt>Session Policy</dt>
-              <dd>Authenticated Lookup</dd>
-            </div>
-            <div class="ledger-row">
-              <dt>Marksheet Format</dt>
-              <dd>Semester &amp; Consolidated</dd>
+            <div class="kv-row">
+              <dt class="kv-row__k">Verification</dt>
+              <dd class="kv-row__v">Instant SGPA &amp; Batch Rank</dd>
             </div>
           </dl>
-        </aside>
-      </section>
-    </main>
 
-    <footer class="site-footer">
-      <span>Office of the Registrar · Northfield Institute of Technology</span>
-      <span>University District · Academic Examination Records</span>
-    </footer>
-  </div>
+          <div class="specimen-band">
+            <span>Semester 8 Course Grades</span>
+            <span class="kv-row__v--mono">SPECIMEN</span>
+          </div>
+
+          <div>
+            <div class="specimen-row">
+              <div class="specimen-course">
+                <span class="specimen-code">CS401</span>
+                <span class="specimen-name">Distributed Systems</span>
+              </div>
+              <div class="specimen-meta">
+                <span>4.0 cr</span>
+                <span>A+</span>
+              </div>
+            </div>
+            <div class="specimen-row">
+              <div class="specimen-course">
+                <span class="specimen-code">MA402</span>
+                <span class="specimen-name">Stochastic Processes</span>
+              </div>
+              <div class="specimen-meta">
+                <span>3.0 cr</span>
+                <span>A</span>
+              </div>
+            </div>
+            <div class="specimen-row">
+              <div class="specimen-course">
+                <span class="specimen-code">EC410</span>
+                <span class="specimen-name">VLSI Architecture</span>
+              </div>
+              <div class="specimen-meta">
+                <span>4.0 cr</span>
+                <span>A+</span>
+              </div>
+            </div>
+            <div class="specimen-row">
+              <div class="specimen-course">
+                <span class="specimen-code">HS405</span>
+                <span class="specimen-name">Technology &amp; Policy</span>
+              </div>
+              <div class="specimen-meta">
+                <span>2.0 cr</span>
+                <span>A</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card__head" style="border-top:1px solid var(--line); border-bottom:0;">
+            <span class="kv-row__k">Computed Standing</span>
+            <span class="kv-row__v--mono" style="color:var(--brass); font-weight:600;">9.42 SGPA</span>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span>© 2025 Northfield Institute of Technology · Office of the Registrar</span>
+      <span>Academic Examination Registry · Semesters 1–8</span>
+    </div>
+  </footer>
 </body>
 </html>
