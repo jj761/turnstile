@@ -2,18 +2,102 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Northfield Institute of Technology — Results Portal</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <main data-page="home">
-    <header>
-      <h1>Northfield Institute of Technology — Results Portal</h1>
-      <nav><a href="/login">Student Login</a></nav>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="utility-bar">
+    <div class="utility-bar__inner">
+      <span>NORTHFIELD INSTITUTE OF TECHNOLOGY · OFFICE OF THE REGISTRAR</span>
+      <span class="utility-bar__meta"><span class="pulse-dot" aria-hidden="true"></span>SPRING 2025 CONVOCATION LEDGER</span>
+    </div>
+  </div>
+
+  <div class="portal-shell">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <span class="brand__crest" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19V5l8-3 8 3v14"/>
+            <path d="M9 21V9h6v12"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand__title">Northfield Results Portal</span>
+          <span class="brand__sub">Official Academic Transcript &amp; Examination Registry</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Portal navigation">
+        <a class="nav-link nav-link--primary" href="/login">Student Sign In</a>
+      </nav>
     </header>
-    <div class="banner">Semester results published for all batches.</div>
-    <p>Sign in with your roll number and portal password to view semester grades, SGPA, CGPA, and class rank.</p>
-    <p><a href="/login">Proceed to Login</a></p>
-  </main>
+
+    <main id="main-content" class="page-body enter" data-page="home">
+      <section class="hero-grid" aria-labelledby="hero-heading">
+        <div>
+          <span class="eyebrow">Academic Session 2024–2025 · Registrar Ledger</span>
+          <h1 id="hero-heading" class="hero-title">Verified Semester Marks and Academic Standing.</h1>
+          <p class="hero-lead">
+            Enrolled students can authenticate with their institute roll number to inspect itemized
+            course grades, semester SGPA, cumulative CGPA, and official batch rank across eight terms.
+          </p>
+          <div class="hero-actions">
+            <a class="btn" href="/login">Sign in with Roll Number</a>
+          </div>
+          <div class="facts-strip">
+            <div>
+              <span class="fact__val">50,000</span>
+              <span class="fact__lbl">Registered Student Records</span>
+            </div>
+            <div>
+              <span class="fact__val">2,400,000</span>
+              <span class="fact__lbl">Graded Course Entries</span>
+            </div>
+            <div>
+              <span class="fact__val">Sem 1 – 8</span>
+              <span class="fact__lbl">Consolidated Transcripts</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel" aria-labelledby="dispatch-heading">
+          <div class="panel__head">
+            <h2 id="dispatch-heading" class="panel__title">Examination Release Bulletin</h2>
+            <span class="tag tag--ok">LEDGER OPEN</span>
+          </div>
+          <dl class="ledger-list">
+            <div class="ledger-row">
+              <dt>Release Window</dt>
+              <dd>May 2025 Final Standing</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>Sample Roll Format</dt>
+              <dd>NIT2024-00001</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>Roll Range</dt>
+              <dd>00001 — 50000</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>Session Policy</dt>
+              <dd>Authenticated Lookup</dd>
+            </div>
+            <div class="ledger-row">
+              <dt>Marksheet Format</dt>
+              <dd>Semester &amp; Consolidated</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Office of the Registrar · Northfield Institute of Technology</span>
+      <span>University District · Academic Examination Records</span>
+    </footer>
+  </div>
 </body>
 </html>

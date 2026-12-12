@@ -4,12 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="refresh" content="{{.RetryAfter}}">
-  <title>Site Busy</title>
+  <title>{{.Title}} — Service Busy</title>
+  <link rel="stylesheet" href="/__turnstile/busy.css">
 </head>
 <body>
-  <main data-turnstile="busy">
-    <h1>{{.Title}}</h1>
-    <p>The site is very busy. Retrying in {{.RetryAfter}} seconds…</p>
-  </main>
+  <div class="busy-wrap">
+    <main class="busy-card" data-turnstile="busy">
+      <div class="busy-head">
+        <span class="busy-badge">
+          <span class="busy-dot" aria-hidden="true"></span>
+          <span>UPSTREAM CAPACITY SHIELD</span>
+        </span>
+        <span class="busy-code">HTTP 503 · SHED</span>
+      </div>
+      <h1>{{.Title}} is temporarily at capacity.</h1>
+      <p class="busy-copy">
+        Turnstile's adaptive concurrency gate is shedding overflow requests to prevent cascading
+        upstream saturation. This page retries automatically without losing your place.
+      </p>
+      <div class="busy-meta">
+        <span>Automatic retry scheduled</span>
+        <span class="busy-retry">Retrying in {{.RetryAfter}}s…</span>
+      </div>
+    </main>
+  </div>
 </body>
 </html>

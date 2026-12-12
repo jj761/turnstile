@@ -2,23 +2,104 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Login — Northfield Institute of Technology</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Login — Northfield Institute of Technology</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <main data-page="login">
-    <header>
-      <h1>Northfield Institute of Technology — Results Portal</h1>
-      <nav><a href="/">Home</a></nav>
+  <a class="skip-link" href="#main-content">Skip to login form</a>
+
+  <div class="utility-bar">
+    <div class="utility-bar__inner">
+      <span>NORTHFIELD INSTITUTE OF TECHNOLOGY · OFFICE OF THE REGISTRAR</span>
+      <span class="utility-bar__meta"><span class="pulse-dot" aria-hidden="true"></span>STUDENT AUTHENTICATION</span>
+    </div>
+  </div>
+
+  <div class="portal-shell">
+    <header class="site-header">
+      <a class="brand" href="/">
+        <span class="brand__crest" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19V5l8-3 8 3v14"/>
+            <path d="M9 21V9h6v12"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand__title">Northfield Results Portal</span>
+          <span class="brand__sub">Student Examination Identity Check</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Portal navigation">
+        <a class="nav-link" href="/">Portal Overview</a>
+      </nav>
     </header>
-    {{if .Error}}<p style="color:#b91c1c">{{.Error}}</p>{{end}}
-    <form method="POST" action="/login">
-      <label for="roll_no">Roll Number</label>
-      <input id="roll_no" name="roll_no" type="text" required placeholder="NIT2024-00001">
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required>
-      <div><button type="submit">View Results</button></div>
-    </form>
-  </main>
+
+    <main id="main-content" class="page-body enter" data-page="login">
+      <div class="auth-layout">
+        <div>
+          <span class="eyebrow">Step 1 of 1 · Identity Verification</span>
+          <h1 class="auth-heading">Inspect your verified semester record.</h1>
+          <p class="hero-lead">
+            Enter your assigned Northfield Institute roll number and examination passphrase to open
+            your Semester 8 report and full consolidated transcript.
+          </p>
+
+          <div class="panel panel--muted">
+            <div class="panel__head">
+              <h2 class="panel__title">Credential Format Guide</h2>
+              <span class="tag tag--accent">SEEDED COHORT</span>
+            </div>
+            <dl class="ledger-list">
+              <div class="ledger-row">
+                <dt>Sample Roll Number</dt>
+                <dd>NIT2024-00001</dd>
+              </div>
+              <div class="ledger-row">
+                <dt>Sample Password</dt>
+                <dd>pass-NIT2024-00001</dd>
+              </div>
+              <div class="ledger-row">
+                <dt>Cohort Span</dt>
+                <dd>NIT2024-00001 .. 50000</dd>
+              </div>
+            </dl>
+            <div class="sample-creds">
+              Any seeded student follows <code>pass-&lt;roll_no&gt;</code>, for example
+              <code>NIT2024-00042</code> / <code>pass-NIT2024-00042</code>.
+            </div>
+          </div>
+        </div>
+
+        <section class="panel" aria-labelledby="login-heading">
+          <div class="panel__head">
+            <h2 id="login-heading" class="panel__title">Student Sign In</h2>
+            <span class="tag tag--ok">SESSION ISSUE</span>
+          </div>
+
+          {{if .Error}}
+          <div class="banner" role="alert">{{.Error}}</div>
+          {{end}}
+
+          <form method="POST" action="/login">
+            <div class="field">
+              <label for="roll_no">Institute Roll Number</label>
+              <input id="roll_no" name="roll_no" type="text" required autocomplete="username" placeholder="NIT2024-00001">
+            </div>
+            <div class="field">
+              <label for="password">Portal Password</label>
+              <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="pass-NIT2024-00001">
+            </div>
+            <button class="btn btn--full" type="submit">Access Examination Results</button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Office of the Registrar · Northfield Institute of Technology</span>
+      <span>Session expires automatically upon sign out</span>
+    </footer>
+  </div>
 </body>
 </html>

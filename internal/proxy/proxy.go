@@ -23,7 +23,7 @@ import (
 	"turnstile/internal/token"
 )
 
-//go:embed busy.html
+//go:embed busy.html busy.css
 var busyFS embed.FS
 
 type rttContextKey struct{}
@@ -258,6 +258,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/__turnstile/healthz" {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
+		return
+	}
+	if r.URL.Path == "/__turnstile/busy.css" {
+		css, err := busyFS.ReadFile("busy.css")
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("Cache-Control", "public, max-age=300")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(css)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/__turnstile/") && h.room != nil {

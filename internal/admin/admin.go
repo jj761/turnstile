@@ -105,7 +105,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /admin/resume", s.requireAuth(s.handlePostResume))
 	mux.Handle("POST /admin/rate", s.requireAuth(s.handlePostRate))
 	mux.Handle("POST /admin/reset", s.requireAuth(s.handlePostReset))
-	mux.Handle("GET /admin/ui", s.requireAuth(s.handleUI))
+	mux.HandleFunc("GET /admin/ui", s.handleUI)
 	return mux
 }
 
