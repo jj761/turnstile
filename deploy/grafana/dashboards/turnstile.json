@@ -2,8 +2,9 @@
   "title": "Turnstile & Gradebook Live Telemetry",
   "uid": "turnstile-main",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
+  "style": "light",
   "time": { "from": "now-15m", "to": "now" },
   "panels": [
     {
@@ -11,6 +12,14 @@
       "type": "timeseries",
       "title": "Waiting Room Depth & Active Users",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "waiting" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] },
+          { "matcher": { "id": "byName", "options": "active_users_hll" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#2D5A43" } }] },
+          { "matcher": { "id": "byName", "options": "room_active" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] }
+        ]
+      },
       "targets": [
         { "expr": "max(turnstile_room_waiting)", "legendFormat": "waiting" },
         { "expr": "max(turnstile_room_active_users)", "legendFormat": "active_users_hll" },
@@ -22,6 +31,14 @@
       "type": "timeseries",
       "title": "Admission Rate, Tickets/s & Redeem Ratio",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "admit_rate" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#2D5A43" } }] },
+          { "matcher": { "id": "byName", "options": "tickets_per_sec" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] },
+          { "matcher": { "id": "byName", "options": "redeem_ratio" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] }
+        ]
+      },
       "targets": [
         { "expr": "max(turnstile_room_admit_rate)", "legendFormat": "admit_rate" },
         { "expr": "max(turnstile_room_tickets_per_sec)", "legendFormat": "tickets_per_sec" },
@@ -33,6 +50,14 @@
       "type": "timeseries",
       "title": "Adaptive Gate Limit, Inflight & Waiters",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "gate_limit_sum" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#1A1917" } }] },
+          { "matcher": { "id": "byName", "options": "gate_inflight_sum" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] },
+          { "matcher": { "id": "byName", "options": "gate_waiters_sum" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] }
+        ]
+      },
       "targets": [
         { "expr": "sum(turnstile_gate_limit)", "legendFormat": "gate_limit_sum" },
         { "expr": "sum(turnstile_gate_inflight)", "legendFormat": "gate_inflight_sum" },
@@ -44,6 +69,14 @@
       "type": "timeseries",
       "title": "Request Outcomes & Upstream RTT (p50 / p95 / p99)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 10 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "upstream_rtt_p99" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] },
+          { "matcher": { "id": "byName", "options": "upstream_rtt_p95" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] },
+          { "matcher": { "id": "byName", "options": "proxied" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#2D5A43" } }] }
+        ]
+      },
       "targets": [
         { "expr": "sum by (outcome) (rate(turnstile_requests_total[15s]))", "legendFormat": "{{outcome}}" },
         { "expr": "histogram_quantile(0.95, sum(rate(turnstile_upstream_rtt_seconds_bucket[15s])) by (le))", "legendFormat": "upstream_rtt_p95" },
@@ -55,6 +88,15 @@
       "type": "timeseries",
       "title": "Gradebook Workers & Postgres Pool",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "workers_busy" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#2D5A43" } }] },
+          { "matcher": { "id": "byName", "options": "workers_waiting" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] },
+          { "matcher": { "id": "byName", "options": "db_acquired" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] },
+          { "matcher": { "id": "byName", "options": "db_waiting" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#1A1917" } }] }
+        ]
+      },
       "targets": [
         { "expr": "gradebook_workers_busy", "legendFormat": "workers_busy" },
         { "expr": "gradebook_workers_waiting", "legendFormat": "workers_waiting" },
@@ -67,6 +109,13 @@
       "type": "timeseries",
       "title": "Abuse, PoW Bits & Cluster Leadership",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "fieldConfig": {
+        "defaults": { "custom": { "lineWidth": 2, "fillOpacity": 12 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "pow_bits" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9A6B2F" } }] },
+          { "matcher": { "id": "byName", "options": "state_age_s" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8C2D2D" } }] }
+        ]
+      },
       "targets": [
         { "expr": "sum by (result) (rate(turnstile_joins_total[15s]))", "legendFormat": "join_{{result}}" },
         { "expr": "max(turnstile_pow_difficulty_bits)", "legendFormat": "pow_bits" },

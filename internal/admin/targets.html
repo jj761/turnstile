@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prometheus Scrape Targets &amp; Service Health — Northfield Institute of Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F7F4EE;
+      --surface: #FFFDF9;
+      --surface-low: #F6F3ED;
+      --border: #DED8CC;
+      --border-strong: #CBC6BD;
+      --ink: #1A1917;
+      --muted: #494740;
+      --muted-soft: #7A776F;
+      --oxblood: #8C2D2D;
+      --oxblood-bg: #FDF4F4;
+      --oxblood-border: #EBCACA;
+      --emerald: #2D5A43;
+      --emerald-bg: #F2F7F4;
+      --brass: #9A6B2F;
+      --brass-bg: #FBF6EE;
+      --brass-ink: #653E03;
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 100%;
+    }
+    .nav-link {
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 2px;
+    }
+    .nav-link:hover { color: var(--ink); }
+    .nav-link.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #EFECE4; border-color: var(--border-strong); }
+    .btn-dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+    .btn-dark:hover { background: #312F2B; border-color: #312F2B; }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .summary-strip {
+      padding: 22px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .page-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .page-sub {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill-emerald {
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+    }
+    .pill-brass {
+      background: var(--brass-bg);
+      border: 1px solid var(--brass);
+      color: var(--brass-ink);
+    }
+    .pill-oxblood {
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood);
+      color: var(--oxblood);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .kv-strip {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 24px;
+      padding-left: 24px;
+      border-left: 1px solid var(--border);
+    }
+    .kv-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted-soft);
+    }
+    .kv-val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .status-banner {
+      display: none;
+      padding: 11px 16px;
+      border-radius: 4px;
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood-border);
+      color: var(--oxblood);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .status-banner.visible { display: block; }
+
+    .filter-bar {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .filter-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .select, .input {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--ink);
+      padding: 7px 10px;
+      outline: none;
+    }
+    .select:focus, .input:focus { border-color: var(--ink); background: var(--surface); }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+
+    .filter-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .search-input { width: 230px; }
+    .auth-form { display: flex; align-items: center; gap: 6px; }
+    .tok-input { width: 155px; }
+
+    /* Pool Cards */
+    .pools-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .pool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      border-left: 3px solid var(--emerald);
+    }
+    .pool-card.has-down { border-left-color: var(--oxblood); }
+    .pool-card.hidden { display: none; }
+
+    .pool-toggle {
+      width: 100%;
+      background: var(--surface-low);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 13px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .pool-toggle:hover { background: #ECE8DF; }
+    .pool-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pool-chev {
+      transition: transform 0.15s ease;
+      color: var(--muted);
+    }
+    .pool-collapsed .pool-chev { transform: rotate(-90deg); }
+    .pool-collapsed .pool-body { display: none; }
+    .pool-collapsed .pool-toggle { border-bottom: none; }
+
+    .pool-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .pool-count {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .pool-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted-soft);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-low);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 18px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    td {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FAF8F3; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lbl-chip {
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+    }
+    .scrape-meta { color: var(--muted); font-family: var(--font-mono); font-size: 12.5px; }
+    .empty-box {
+      display: none;
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .empty-box.visible { display: block; }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted-soft);
+      margin-top: auto;
+    }
+
+    @media (max-width: 900px) {
+      .kv-strip { border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 14px; width: 100%; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 14px; }
+      .nav-link:not(.active) { display: none; }
+      .kv-strip { grid-template-columns: 1fr; gap: 10px; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:24px;height:100%">
+        <a class="brand-link" href="/admin/ui">Northfield Institute of Technology</a>
+        <nav class="nav-group" aria-label="Operations Navigation">
+          <a class="nav-link" href="/admin/telemetry">Live Telemetry</a>
+          <a class="nav-link" href="/admin/ui">Edge Status</a>
+          <a class="nav-link active" href="/admin/targets">Scrape Targets</a>
+        </nav>
+      </div>
+      <button id="btn-refresh" class="btn btn-dark" type="button">Refresh Targets</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card summary-strip">
+      <div>
+        <div class="title-row">
+          <h1 class="page-title">Prometheus Scrape Targets &amp; Service Health</h1>
+          <span class="pill pill-emerald" id="engine-pill">
+            <span class="dot"></span>
+            <span id="engine-text">Scrape Engine Ready</span>
+          </span>
+        </div>
+        <p class="page-sub">Archival telemetry ledger for institutional service discovery, endpoint health, and scrape cycle latency.</p>
+      </div>
+      <div class="kv-strip">
+        <div>
+          <div class="kv-label">Active Targets</div>
+          <div class="kv-val" id="kpi-targets">— / — UP</div>
+        </div>
+        <div>
+          <div class="kv-label">Scrape Interval</div>
+          <div class="kv-val">1s</div>
+        </div>
+        <div>
+          <div class="kv-label">Evaluation</div>
+          <div class="kv-val">1s</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="err" class="status-banner" role="alert"></div>
+
+    <section class="card filter-bar" aria-label="Target Filters">
+      <div class="filter-left">
+        <div class="filter-group">
+          <label class="filter-lbl" for="pool-select">Select scrape pool</label>
+          <select id="pool-select" class="select">
+            <option value="all">All Pools</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-lbl">Target health</span>
+          <div class="seg" role="group" aria-label="Filter by target health">
+            <button type="button" class="seg-btn active" data-health="all">All</button>
+            <button type="button" class="seg-btn" data-health="up">Up</button>
+            <button type="button" class="seg-btn" data-health="down">Down</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-right">
+        <input id="target-search" class="input search-input" type="text" placeholder="Search endpoint or labels...">
+        <form id="auth-form" class="auth-form">
+          <input id="tok" class="input tok-input" type="password" autocomplete="off" placeholder="Bearer token">
+          <button class="btn btn-dark" type="submit">Connect</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="pools-container" class="pools-stack" aria-label="Scrape Pools"></section>
+    <div id="empty-state" class="card empty-box">No scrape targets match the current filter criteria.</div>
+  </main>
+
+  <footer class="footer">
+    Northfield Institute of Technology · Archival Systems &amp; Prometheus Discovery Health
+  </footer>
+
+  <script>
+    (function () {
+      var tokInput = document.getElementById("tok");
+      var poolSelect = document.getElementById("pool-select");
+      var searchInput = document.getElementById("target-search");
+      var healthBtns = document.querySelectorAll(".seg-btn");
+      var poolsContainer = document.getElementById("pools-container");
+      var emptyState = document.getElementById("empty-state");
+      var currentHealth = "all";
+      var collapsedPools = {};
+      var latestTargets = [];
+      var pollTimer = null;
+
+      try {
+        var saved = sessionStorage.getItem("ts_admin_tok");
+        if (saved) tokInput.value = saved;
+      } catch (e) {}
+
+      function headers() {
+        var t = tokInput.value.trim();
+        var h = { "Accept": "application/json" };
+        if (t) {
+          h["Authorization"] = "Bearer " + t;
+          try { sessionStorage.setItem("ts_admin_tok", t); } catch (e) {}
+        }
+        return h;
+      }
+
+      function showErr(msg) {
+        var el = document.getElementById("err");
+        el.textContent = msg || "";
+        el.classList.toggle("visible", !!msg);
+      }
+
+      function setEngine(ok, text) {
+        var p = document.getElementById("engine-pill");
+        p.className = "pill " + (ok ? "pill-emerald" : "pill-brass");
+        document.getElementById("engine-text").textContent = text;
+      }
+
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function fmtAgo(isoStr) {
+        if (!isoStr) return "pending";
+        var ms = Date.now() - Date.parse(isoStr);
+        if (!isFinite(ms) || ms < 0) ms = 0;
+        if (ms < 1000) return Math.round(ms) + "ms ago";
+        return (ms / 1000).toFixed(1) + "s ago";
+      }
+
+      function renderTargets() {
+        var q = searchInput.value.trim().toLowerCase();
+        var selPool = poolSelect.value;
+
+        var byPool = {};
+        latestTargets.forEach(function (t) {
+          var pool = t.scrapePool || "default";
+          if (!byPool[pool]) byPool[pool] = [];
+          byPool[pool].push(t);
+        });
+
+        var poolNames = Object.keys(byPool).sort();
+        var prevPool = poolSelect.value;
+        var opts = ['<option value="all">All Pools (' + poolNames.length + ")</option>"];
+        poolNames.forEach(function (p) {
+          opts.push('<option value="' + esc(p) + '">' + esc(p) + "</option>");
+        });
+        poolSelect.innerHTML = opts.join("");
+        if (poolNames.indexOf(prevPool) >= 0) poolSelect.value = prevPool;
+        else poolSelect.value = "all";
+        selPool = poolSelect.value;
+
+        var totalUp = latestTargets.filter(function (t) { return t.health === "up"; }).length;
+        document.getElementById("kpi-targets").textContent = totalUp + " / " + latestTargets.length + " UP";
+
+        var html = [];
+        var visiblePools = 0;
+
+        poolNames.forEach(function (pool, idx) {
+          var targets = byPool[pool];
+          var upCount = targets.filter(function (t) { return t.health === "up"; }).length;
+          var anyDown = upCount < targets.length;
+          if (selPool !== "all" && selPool !== pool) return;
+
+          var rows = targets.filter(function (t) {
+            var h = t.health === "up" ? "up" : "down";
+            if (currentHealth !== "all" && currentHealth !== h) return false;
+            if (!q) return true;
+            var lblText = Object.keys(t.labels || {}).map(function (k) { return k + "=" + t.labels[k]; }).join(" ");
+            return (t.scrapeUrl || "").toLowerCase().indexOf(q) >= 0 || lblText.toLowerCase().indexOf(q) >= 0 || pool.toLowerCase().indexOf(q) >= 0;
+          });
+          if (!rows.length) return;
+          visiblePools++;
+
+          var isCollapsed = !!collapsedPools[pool];
+          var rowHtml = rows.map(function (t) {
+            var lbls = t.labels || {};
+            var chips = Object.keys(lbls).sort().map(function (k) {
+              return '<span class="lbl-chip">' + esc(k) + '="' + esc(lbls[k]) + '"</span>';
+            }).join("");
+            var durMs = t.lastScrapeDuration ? (Number(t.lastScrapeDuration) * 1000).toFixed(1) + "ms" : "0.0ms";
+            var up = t.health === "up";
+            var badge = up ? '<span class="pill pill-emerald">UP</span>' : '<span class="pill pill-oxblood">DOWN</span>';
+            return '<tr>' +
+              '<td class="mono">' + esc(t.scrapeUrl || "") + "</td>" +
+              '<td><div class="chips">' + chips + "</div></td>" +
+              '<td class="scrape-meta" data-ts="' + esc(t.lastScrape || "") + '" data-dur="' + esc(durMs) + '">' + fmtAgo(t.lastScrape) + " · " + durMs + " duration</td>" +
+              '<td style="text-align:right">' + badge + "</td>" +
+              "</tr>";
+          }).join("");
+
+          html.push(
+            '<article class="pool-card' + (anyDown ? " has-down" : "") + (isCollapsed ? " pool-collapsed" : "") + '" data-pool="' + esc(pool) + '">' +
+              '<button type="button" class="pool-toggle" aria-expanded="' + String(!isCollapsed) + '">' +
+                '<div class="pool-left">' +
+                  '<svg class="pool-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>' +
+                  '<h2 class="pool-name">' + esc(pool) + '<span class="pool-count">(' + upCount + " / " + targets.length + " up)</span></h2>" +
+                "</div>" +
+                '<span class="pool-id">POOL-0' + (idx + 1) + "</span>" +
+              "</button>" +
+              '<div class="pool-body">' +
+                "<table><thead><tr><th>Endpoint</th><th>Labels</th><th>Last Scrape</th><th style=\"text-align:right\">State</th></tr></thead>" +
+                "<tbody>" + rowHtml + "</tbody></table>" +
+              "</div>" +
+            "</article>"
+          );
+        });
+
+        poolsContainer.innerHTML = html.join("");
+        emptyState.classList.toggle("visible", visiblePools === 0);
+
+        poolsContainer.querySelectorAll(".pool-toggle").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var card = btn.closest(".pool-card");
+            var pool = card.getAttribute("data-pool");
+            var collapsed = card.classList.toggle("pool-collapsed");
+            collapsedPools[pool] = collapsed;
+            btn.setAttribute("aria-expanded", String(!collapsed));
+          });
+        });
+      }
+
+      function tickRelativeAges() {
+        document.querySelectorAll(".scrape-meta").forEach(function (cell) {
+          var ts = cell.getAttribute("data-ts");
+          var dur = cell.getAttribute("data-dur");
+          if (ts) cell.textContent = fmtAgo(ts) + " · " + dur + " duration";
+        });
+      }
+
+      async function poll() {
+        try {
+          var r = await fetch("/admin/prom/targets", { headers: headers() });
+          if (r.status === 401) {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            setEngine(false, "Auth Required");
+            showErr("Enter admin bearer token and click Connect to load live Prometheus targets");
+            return;
+          }
+          if (!r.ok) {
+            setEngine(false, "HTTP " + r.status);
+            showErr("Prometheus targets endpoint returned HTTP " + r.status);
+            return;
+          }
+          var j = await r.json();
+          showErr("");
+          setEngine(true, "Scrape Engine Ready");
+          latestTargets = (j && j.data && j.data.activeTargets) ? j.data.activeTargets : [];
+          renderTargets();
+        } catch (err) {
+          setEngine(false, "Disconnected");
+          showErr(String(err));
+        }
+      }
+
+      function startPolling() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        pollTimer = setInterval(poll, 2000);
+        poll();
+      }
+
+      document.getElementById("auth-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        startPolling();
+      });
+      document.getElementById("btn-refresh").onclick = function () { poll(); };
+      poolSelect.addEventListener("change", renderTargets);
+      searchInput.addEventListener("input", renderTargets);
+      healthBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          currentHealth = btn.getAttribute("data-health");
+          healthBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderTargets();
+        });
+      });
+
+      setInterval(tickRelativeAges, 500);
+      startPolling();
+    })();
+  </script>
+</body>
+</html>

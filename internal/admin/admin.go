@@ -6,8 +6,11 @@ import (
 	"crypto/subtle"
 	"embed"
 	"encoding/json"
+	"io"
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 	"turnstile/internal/config"
 	"turnstile/internal/controller"
 	"turnstile/internal/gate"
@@ -18,7 +21,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-//go:embed ui.html
+//go:embed ui.html telemetry.html targets.html
 var uiFS embed.FS
 
 // StateResponse is returned by GET /admin/state.
@@ -59,21 +62,23 @@ func WithRuntime(rt *controller.Runtime) Option {
 
 // Server exposes Turnstile's internal admin and observability HTTP endpoints.
 type Server struct {
-	cfg     config.Config
-	proxy   *proxy.Handler
-	gate    *gate.Gate
-	store   queue.Store
-	rt      *controller.Runtime
-	metrics *metrics.Metrics
+	cfg        config.Config
+	proxy      *proxy.Handler
+	gate       *gate.Gate
+	store      queue.Store
+	rt         *controller.Runtime
+	metrics    *metrics.Metrics
+	promClient *http.Client
 }
 
 // New constructs an admin Server.
 func New(cfg config.Config, p *proxy.Handler, g *gate.Gate, m *metrics.Metrics, opts ...Option) *Server {
 	s := &Server{
-		cfg:     cfg,
-		proxy:   p,
-		gate:    g,
-		metrics: m,
+		cfg:        cfg,
+		proxy:      p,
+		gate:       g,
+		metrics:    m,
+		promClient: &http.Client{Timeout: 3 * time.Second},
 	}
 	for _, opt := range opts {
 		opt(s)
@@ -105,7 +110,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /admin/resume", s.requireAuth(s.handlePostResume))
 	mux.Handle("POST /admin/rate", s.requireAuth(s.handlePostRate))
 	mux.Handle("POST /admin/reset", s.requireAuth(s.handlePostReset))
-	mux.HandleFunc("GET /admin/ui", s.handleUI)
+	mux.Handle("GET /admin/prom/targets", s.requireAuth(s.handlePromTargets))
+	mux.Handle("GET /admin/prom/query_range", s.requireAuth(s.handlePromQueryRange))
+	mux.HandleFunc("GET /admin/ui", s.serveStaticUI("ui.html"))
+	mux.HandleFunc("GET /admin/telemetry", s.serveStaticUI("telemetry.html"))
+	mux.HandleFunc("GET /admin/targets", s.serveStaticUI("targets.html"))
 	return mux
 }
 
@@ -241,16 +250,76 @@ func (s *Server) handlePostReset(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "reset"})
 }
 
-func (s *Server) handleUI(w http.ResponseWriter, _ *http.Request) {
-	b, err := uiFS.ReadFile("ui.html")
+func (s *Server) serveStaticUI(name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, _ *http.Request) {
+		b, err := uiFS.ReadFile(name)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(b)
+	}
+}
+
+func (s *Server) handlePromTargets(w http.ResponseWriter, r *http.Request) {
+	s.proxyPrometheus(w, r, "/api/v1/targets", nil)
+}
+
+func (s *Server) handlePromQueryRange(w http.ResponseWriter, r *http.Request) {
+	src := r.URL.Query()
+	promQ := strings.TrimSpace(src.Get("query"))
+	if promQ == "" {
+		http.Error(w, "missing query parameter", http.StatusBadRequest)
+		return
+	}
+	q := url.Values{}
+	q.Set("query", promQ)
+	for _, key := range []string{"start", "end", "step"} {
+		if v := strings.TrimSpace(src.Get(key)); v != "" {
+			q.Set(key, v)
+		}
+	}
+	s.proxyPrometheus(w, r, "/api/v1/query_range", q)
+}
+
+func (s *Server) proxyPrometheus(w http.ResponseWriter, r *http.Request, apiPath string, q url.Values) {
+	base := strings.TrimRight(strings.TrimSpace(s.cfg.Admin.PrometheusURL), "/")
+	if base == "" {
+		http.Error(w, "prometheus url not configured", http.StatusServiceUnavailable)
+		return
+	}
+	u, err := url.Parse(base + apiPath)
+	if err != nil {
+		http.Error(w, "invalid prometheus url", http.StatusInternalServerError)
+		return
+	}
+	if q != nil {
+		u.RawQuery = q.Encode()
+	}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, u.String(), nil)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	resp, err := s.promClient.Do(req)
+	if err != nil {
+		http.Error(w, "prometheus unreachable: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		http.Error(w, "read prometheus response: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(b)
+	w.WriteHeader(resp.StatusCode)
+	_, _ = w.Write(body)
 }
 
 func (s *Server) refreshRuntime(ctx context.Context) {

@@ -154,9 +154,10 @@ type RateLimitCfg struct {
 	JoinBurst     int `yaml:"join_burst"`
 }
 
-// AdminConfig configures admin listener authentication.
+// AdminConfig configures admin listener authentication and observability links.
 type AdminConfig struct {
-	TokenEnv string `yaml:"token_env"`
+	TokenEnv      string `yaml:"token_env"`
+	PrometheusURL string `yaml:"prometheus_url"`
 }
 
 // Default returns a Config populated with §6.9 defaults.
@@ -216,7 +217,8 @@ func Default() Config {
 			JoinBurst:     20,
 		},
 		Admin: AdminConfig{
-			TokenEnv: "TURNSTILE_ADMIN_TOKEN",
+			TokenEnv:      "TURNSTILE_ADMIN_TOKEN",
+			PrometheusURL: "http://prometheus:9090",
 		},
 	}
 }
@@ -494,6 +496,11 @@ func (c *Config) Validate() error {
 	}
 	if c.RateLimit.JoinPerMinute < 1 || c.RateLimit.JoinBurst < 1 {
 		errs = append(errs, fmt.Errorf("ratelimit values must be >= 1"))
+	}
+	if c.Admin.PrometheusURL != "" {
+		if pu, err := url.Parse(c.Admin.PrometheusURL); err != nil || (pu.Scheme != "http" && pu.Scheme != "https") || pu.Host == "" {
+			errs = append(errs, fmt.Errorf("admin.prometheus_url %q must be an http(s) URL with host", c.Admin.PrometheusURL))
+		}
 	}
 
 	return errors.Join(errs...)

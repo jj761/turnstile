@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turnstile &amp; Gradebook Live Telemetry — Northfield Institute of Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F7F4EE;
+      --surface: #FFFDF9;
+      --surface-low: #F6F3ED;
+      --surface-tint: #F7F4EE;
+      --border: #DED8CC;
+      --border-strong: #CBC6BD;
+      --gridline: #E5E0D5;
+      --ink: #1A1917;
+      --muted: #494740;
+      --muted-soft: #7A776F;
+      --oxblood: #8C2D2D;
+      --oxblood-bg: #FDF4F4;
+      --oxblood-border: #EBCACA;
+      --brass: #9A6B2F;
+      --brass-bg: #FBF6EE;
+      --brass-ink: #653E03;
+      --emerald: #2D5A43;
+      --emerald-bg: #EFF5F1;
+      --emerald-border: #BDE2CF;
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-link {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 100%;
+    }
+    .nav-link {
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 2px;
+    }
+    .nav-link:hover { color: var(--ink); }
+    .nav-link.active { color: var(--ink); border-bottom-color: var(--ink); }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .select, .input {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--ink);
+      padding: 6px 10px;
+      outline: none;
+    }
+    .select:focus, .input:focus { border-color: var(--ink); background: var(--surface); }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #EFECE4; border-color: var(--border-strong); }
+    .btn-dark {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+    .btn-dark:hover { background: #312F2B; border-color: #312F2B; }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .head-card {
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .head-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .head-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 25px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .head-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .pill-emerald {
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+    }
+    .pill-brass {
+      background: var(--brass-bg);
+      border: 1px solid var(--brass);
+      color: var(--brass-ink);
+    }
+    .pill-oxblood {
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood);
+      color: var(--oxblood);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .head-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .chip strong { color: var(--ink); font-weight: 600; }
+
+    .auth-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tok-input { width: 175px; }
+
+    .status-banner {
+      display: none;
+      padding: 11px 16px;
+      border-radius: 4px;
+      background: var(--oxblood-bg);
+      border: 1px solid var(--oxblood-border);
+      color: var(--oxblood);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .status-banner.visible { display: block; }
+
+    /* 4-Column Summary Strip */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .kpi-card {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .kpi-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-oxblood { color: var(--oxblood); }
+    .tag-emerald { color: var(--emerald); }
+    .tag-brass { color: var(--brass); }
+    .kpi-bottom {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* 2-Column 6-Panel Chart Grid */
+    .panels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .panel-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .panel-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .panel-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted-soft);
+      white-space: nowrap;
+    }
+    .svg-frame {
+      background: var(--surface-low);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 10px 10px 6px;
+    }
+    .svg-chart {
+      width: 100%;
+      height: 175px;
+      display: block;
+      overflow: visible;
+    }
+    .panel-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink);
+    }
+    .swatch {
+      width: 12px;
+      height: 2.5px;
+      display: inline-block;
+      border-radius: 1px;
+    }
+    .step-note { color: var(--muted-soft); }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted-soft);
+      margin-top: auto;
+    }
+
+    @media (max-width: 980px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panels-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 14px; }
+      .nav-link:not(.active) { display: none; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div style="display:flex;align-items:center;gap:24px;height:100%">
+        <a class="brand-link" href="/admin/ui">Northfield Institute of Technology</a>
+        <nav class="nav-group" aria-label="Operations Navigation">
+          <a class="nav-link active" href="/admin/telemetry">Live Telemetry</a>
+          <a class="nav-link" href="/admin/ui">Edge Status</a>
+          <a class="nav-link" href="/admin/targets">Scrape Targets</a>
+        </nav>
+      </div>
+      <div class="topbar-controls">
+        <select id="time-range" class="select" aria-label="Time range">
+          <option value="900" selected>Last 15 minutes</option>
+          <option value="3600">Last 1 hour</option>
+          <option value="21600">Last 6 hours</option>
+        </select>
+        <button id="btn-refresh" class="btn btn-dark" type="button">Auto 2s</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card head-card">
+      <div>
+        <div class="head-title-row">
+          <h1 class="head-title">Turnstile &amp; Gradebook Live Telemetry</h1>
+          <span class="pill pill-emerald" id="conn-badge">
+            <span class="dot"></span>
+            <span id="conn-text">Prometheus Datasource Connected</span>
+          </span>
+        </div>
+        <p class="head-sub">Real-time edge admission queue, adaptive rate-limiting, and registrar Gradebook pool telemetry via Prometheus.</p>
+      </div>
+      <div class="head-right">
+        <span class="chip">Targets <strong id="node-count">—</strong></span>
+        <form id="auth-form" class="auth-form">
+          <input id="tok" class="input tok-input" type="password" autocomplete="off" placeholder="Bearer token">
+          <button class="btn btn-dark" type="submit">Connect</button>
+        </form>
+        <button id="btn-scrape" class="btn" type="button">Scrape Now</button>
+      </div>
+    </section>
+
+    <div id="err" class="status-banner" role="alert"></div>
+
+    <section class="summary-grid" aria-label="Summary Telemetry">
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>Queue Waiting</span>
+          <span class="kpi-tag tag-oxblood">turnstile_queue</span>
+        </div>
+        <div class="kpi-bottom">
+          <span class="kpi-num" id="kpi-queue">0</span>
+          <span class="kpi-sub" id="kpi-queue-sub">mode: auto</span>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>Admit Rate</span>
+          <span class="kpi-tag tag-emerald">req/s</span>
+        </div>
+        <div class="kpi-bottom">
+          <span class="kpi-num" id="kpi-admit">0.0</span>
+          <span class="kpi-sub" id="kpi-redeem">100.0% redeem</span>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>Gate Inflight vs Limit</span>
+          <span class="kpi-tag tag-brass">adaptive</span>
+        </div>
+        <div class="kpi-bottom">
+          <span class="kpi-num" id="kpi-inflight">0 / 0</span>
+          <span class="kpi-sub" id="kpi-util">0.0% util</span>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>Upstream p99 RTT</span>
+          <span class="kpi-tag tag-emerald">slo 300ms</span>
+        </div>
+        <div class="kpi-bottom">
+          <span class="kpi-num" id="kpi-rtt">0.0 ms</span>
+          <span class="kpi-sub" id="kpi-slo">within SLO</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panels-grid" aria-label="PromQL Time-Series Panels">
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">1. Waiting Room Depth &amp; Active Users</h2>
+            <p class="panel-desc">Concurrent queued visitors vs active HyperLogLog portal holders</p>
+          </div>
+          <span class="panel-id">ID: TS-01</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-1" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="Waiting Room Depth and Active Users"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-1">
+            <span class="legend-item"><span class="swatch" style="background:#8C2D2D"></span>Waiting (0)</span>
+            <span class="legend-item"><span class="swatch" style="background:#2D5A43"></span>Active Users (0)</span>
+          </div>
+          <span class="step-note" id="step-1">step: 5s</span>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">2. Admission Rate, Tickets/s &amp; Redeem Ratio</h2>
+            <p class="panel-desc">Leader admission throughput and issued waiting room tickets</p>
+          </div>
+          <span class="panel-id">ID: TS-02</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-2" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="Admission Rate and Tickets per second"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-2">
+            <span class="legend-item"><span class="swatch" style="background:#2D5A43"></span>Admit (0/s)</span>
+            <span class="legend-item"><span class="swatch" style="background:#9A6B2F"></span>Tickets (0/s)</span>
+          </div>
+          <span class="step-note" id="step-2">step: 5s</span>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">3. Adaptive Gate Limit, Inflight &amp; Waiters</h2>
+            <p class="panel-desc">Gradient2 concurrency envelope, active upstream calls, and gate waiters</p>
+          </div>
+          <span class="panel-id">ID: TS-03</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-3" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="Adaptive Gate Limit and Inflight"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-3">
+            <span class="legend-item"><span class="swatch" style="background:#1A1917"></span>Gate Limit (0)</span>
+            <span class="legend-item"><span class="swatch" style="background:#9A6B2F"></span>Inflight (0)</span>
+            <span class="legend-item"><span class="swatch" style="background:#8C2D2D"></span>Waiters (0)</span>
+          </div>
+          <span class="step-note" id="step-3">step: 5s</span>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">4. Request Throughput &amp; Upstream RTT (ms)</h2>
+            <p class="panel-desc">Proxy request rate (req/s) alongside Gradebook upstream p95/p99 latency</p>
+          </div>
+          <span class="panel-id">ID: TS-04</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-4" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="Request Throughput and Upstream RTT"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-4">
+            <span class="legend-item"><span class="swatch" style="background:#2D5A43"></span>Requests (0/s)</span>
+            <span class="legend-item"><span class="swatch" style="background:#8C2D2D"></span>p99 RTT (0ms)</span>
+          </div>
+          <span class="step-note" id="step-4">step: 5s</span>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">5. Gradebook Workers &amp; Postgres Pool</h2>
+            <p class="panel-desc">Upstream Go worker concurrency semaphore and database pool pressure</p>
+          </div>
+          <span class="panel-id">ID: TS-05</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-5" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="Gradebook Workers and Postgres Pool"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-5">
+            <span class="legend-item"><span class="swatch" style="background:#2D5A43"></span>Workers Busy (0)</span>
+            <span class="legend-item"><span class="swatch" style="background:#9A6B2F"></span>DB Acquired (0)</span>
+          </div>
+          <span class="step-note" id="step-5">step: 5s</span>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">6. PoW Difficulty Bits &amp; Queue Joins</h2>
+            <p class="panel-desc">Adaptive edge hashcash difficulty and queue join throughput</p>
+          </div>
+          <span class="panel-id">ID: TS-06</span>
+        </div>
+        <div class="svg-frame">
+          <svg id="chart-6" class="svg-chart" viewBox="0 0 560 180" role="img" aria-label="PoW Difficulty Bits and Queue Joins"></svg>
+        </div>
+        <div class="panel-foot">
+          <div class="legend-row" id="leg-6">
+            <span class="legend-item"><span class="swatch" style="background:#9A6B2F"></span>PoW Bits (16)</span>
+            <span class="legend-item"><span class="swatch" style="background:#8C2D2D"></span>Joins (0/s)</span>
+          </div>
+          <span class="step-note" id="step-6">step: 5s</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Northfield Institute of Technology · Turnstile Edge Admission Controller · Institutional Archival Telemetry
+  </footer>
+
+  <script>
+    (function () {
+      var tokInput = document.getElementById("tok");
+      var rangeSelect = document.getElementById("time-range");
+      var refreshBtn = document.getElementById("btn-refresh");
+      var autoOn = true;
+      var pollTimer = null;
+
+      try {
+        var saved = sessionStorage.getItem("ts_admin_tok");
+        if (saved) tokInput.value = saved;
+      } catch (e) {}
+
+      function headers() {
+        var t = tokInput.value.trim();
+        var h = { "Accept": "application/json" };
+        if (t) {
+          h["Authorization"] = "Bearer " + t;
+          try { sessionStorage.setItem("ts_admin_tok", t); } catch (e) {}
+        }
+        return h;
+      }
+
+      function showErr(msg) {
+        var el = document.getElementById("err");
+        el.textContent = msg || "";
+        el.classList.toggle("visible", !!msg);
+      }
+
+      function setConnected(ok, text) {
+        var b = document.getElementById("conn-badge");
+        b.className = "pill " + (ok ? "pill-emerald" : "pill-brass");
+        document.getElementById("conn-text").textContent = text;
+      }
+
+      async function queryRange(promql, lookbackSec, stepSec) {
+        var end = Math.floor(Date.now() / 1000);
+        var start = end - lookbackSec;
+        var url = "/admin/prom/query_range?query=" + encodeURIComponent(promql) +
+          "&start=" + start + "&end=" + end + "&step=" + stepSec;
+        var r = await fetch(url, { headers: headers() });
+        if (r.status === 401) throw new Error("401");
+        if (!r.ok) return [];
+        var j = await r.json();
+        if (!j || !j.data || !j.data.result || !j.data.result.length) return [];
+        var vals = j.data.result[0].values || [];
+        return vals.map(function (pt) {
+          var v = parseFloat(pt[1]);
+          return { t: Number(pt[0]), v: isFinite(v) ? v : 0 };
+        });
+      }
+
+      function fmtVal(v) {
+        if (v >= 1000) return (v / 1000).toFixed(1) + "k";
+        if (v >= 10 || Number.isInteger(v)) return Math.round(v).toString();
+        return v.toFixed(1);
+      }
+
+      function renderSVGChart(svgId, seriesList, lookbackSec) {
+        var svg = document.getElementById(svgId);
+        if (!svg) return;
+        var maxV = 1;
+        seriesList.forEach(function (s) {
+          s.pts.forEach(function (p) { if (p.v > maxV) maxV = p.v; });
+        });
+        if (maxV <= 1) maxV = Math.max(1, maxV);
+        maxV = maxV * 1.12;
+
+        var left = 40, right = 548, top = 16, bottom = 152;
+        var w = right - left, h = bottom - top;
+        var out = [];
+
+        out.push('<g stroke="#E5E0D5" stroke-width="1">');
+        for (var i = 0; i <= 4; i++) {
+          var y = Math.round(top + (h * i) / 4);
+          out.push('<line x1="' + left + '" x2="' + right + '" y1="' + y + '" y2="' + y + '"></line>');
+        }
+        out.push("</g>");
+
+        out.push('<g font-family="JetBrains Mono, monospace" font-size="10" fill="#494740">');
+        for (var j = 0; j <= 4; j++) {
+          var yVal = maxV * (1 - j / 4);
+          var yy = Math.round(top + (h * j) / 4) + 3;
+          out.push('<text x="2" y="' + yy + '">' + fmtVal(yVal) + "</text>");
+        }
+        var mins = Math.round(lookbackSec / 60);
+        out.push('<text x="' + left + '" y="172">-' + mins + "m</text>");
+        out.push('<text x="' + Math.round(left + w / 3) + '" y="172">-' + Math.round((mins * 2) / 3) + "m</text>");
+        out.push('<text x="' + Math.round(left + (2 * w) / 3) + '" y="172">-' + Math.round(mins / 3) + "m</text>");
+        out.push('<text x="' + (right - 20) + '" y="172">now</text>');
+        out.push("</g>");
+
+        seriesList.forEach(function (s) {
+          var pts = s.pts;
+          if (!pts || pts.length === 0) {
+            pts = [{ v: 0 }, { v: 0 }];
+          } else if (pts.length === 1) {
+            pts = [pts[0], pts[0]];
+          }
+          var coords = pts.map(function (p, idx) {
+            var x = left + (idx / Math.max(1, pts.length - 1)) * w;
+            var y = bottom - (Math.min(maxV, Math.max(0, p.v)) / maxV) * h;
+            return x.toFixed(1) + "," + y.toFixed(1);
+          });
+          if (s.fill) {
+            var area = left + "," + bottom + " " + coords.join(" ") + " " + right + "," + bottom;
+            out.push('<polygon points="' + area + '" fill="' + s.fill + '"></polygon>');
+          }
+          var dash = s.dashed ? ' stroke-dasharray="4 3"' : "";
+          out.push('<polyline fill="none" stroke="' + s.color + '" stroke-width="2"' + dash + ' points="' + coords.join(" ") + '"></polyline>');
+        });
+
+        svg.innerHTML = out.join("");
+      }
+
+      function latest(pts) {
+        if (!pts || !pts.length) return 0;
+        return pts[pts.length - 1].v;
+      }
+
+      function setLegend(id, items, stepLabel) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = items.map(function (it) {
+          return '<span class="legend-item"><span class="swatch" style="background:' + it.color + '"></span>' + it.label + "</span>";
+        }).join("");
+        var stEl = document.getElementById(id.replace("leg-", "step-"));
+        if (stEl) stEl.textContent = "step: " + stepLabel;
+      }
+
+      async function poll() {
+        var lookback = Number(rangeSelect.value) || 900;
+        var step = lookback <= 900 ? 5 : (lookback <= 3600 ? 15 : 60);
+        var stepStr = step + "s";
+
+        try {
+          var stRes = await fetch("/admin/state", { headers: headers() });
+          if (stRes.status === 401) {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            setConnected(false, "Auth Required");
+            showErr("Enter admin bearer token and click Connect to load live Prometheus telemetry");
+            return;
+          }
+          if (!stRes.ok) {
+            setConnected(false, "HTTP " + stRes.status);
+            showErr("Admin API returned HTTP " + stRes.status);
+            return;
+          }
+          var st = await stRes.json();
+
+          var queries = [
+            queryRange("max(turnstile_room_waiting)", lookback, step),
+            queryRange("max(turnstile_room_active_users)", lookback, step),
+            queryRange("max(turnstile_room_admit_rate)", lookback, step),
+            queryRange("max(turnstile_room_tickets_per_sec)", lookback, step),
+            queryRange("sum(turnstile_gate_limit)", lookback, step),
+            queryRange("sum(turnstile_gate_inflight)", lookback, step),
+            queryRange("sum(turnstile_gate_waiters)", lookback, step),
+            queryRange("sum(rate(turnstile_requests_total[15s]))", lookback, step),
+            queryRange("histogram_quantile(0.99, sum(rate(turnstile_upstream_rtt_seconds_bucket[15s])) by (le)) * 1000", lookback, step),
+            queryRange("sum(gradebook_workers_busy)", lookback, step),
+            queryRange("sum(gradebook_db_pool_acquired)", lookback, step),
+            queryRange("max(turnstile_pow_difficulty_bits)", lookback, step),
+            queryRange("sum(rate(turnstile_joins_total[15s]))", lookback, step)
+          ];
+          var tgtPromise = fetch("/admin/prom/targets", { headers: headers() })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+
+          var res = await Promise.all(queries);
+          var tgt = await tgtPromise;
+
+          showErr("");
+          setConnected(true, "Prometheus Datasource Connected");
+
+          if (tgt && tgt.data && tgt.data.activeTargets) {
+            var active = tgt.data.activeTargets;
+            var upCount = active.filter(function (t) { return t.health === "up"; }).length;
+            document.getElementById("node-count").textContent = upCount + " / " + active.length + " Targets";
+          } else {
+            document.getElementById("node-count").textContent = st.node_id || "edge-1";
+          }
+
+          var p99 = latest(res[8]);
+          document.getElementById("kpi-queue").textContent = String(st.waiting);
+          document.getElementById("kpi-queue-sub").textContent = "mode: " + st.mode + (st.paused ? " (paused)" : "");
+          document.getElementById("kpi-admit").textContent = Number(st.admit_rate || 0).toFixed(1);
+          document.getElementById("kpi-redeem").textContent = (Number(st.redeem_ratio || 1) * 100).toFixed(1) + "% redeem";
+          document.getElementById("kpi-inflight").textContent = st.gate_inflight + " / " + st.gate_limit;
+          var utilPct = st.gate_limit > 0 ? (st.gate_inflight / st.gate_limit) * 100 : 0;
+          document.getElementById("kpi-util").textContent = utilPct.toFixed(1) + "% util";
+          document.getElementById("kpi-rtt").textContent = p99.toFixed(1) + " ms";
+          document.getElementById("kpi-slo").textContent = p99 <= 300 ? "within SLO" : "elevated RTT";
+
+          renderSVGChart("chart-1", [
+            { pts: res[0], color: "#8C2D2D", fill: "rgba(140, 45, 45, 0.10)" },
+            { pts: res[1], color: "#2D5A43" }
+          ], lookback);
+          setLegend("leg-1", [
+            { color: "#8C2D2D", label: "Waiting (" + Math.round(latest(res[0])) + ")" },
+            { color: "#2D5A43", label: "Active Users (" + Math.round(latest(res[1])) + ")" }
+          ], stepStr);
+
+          renderSVGChart("chart-2", [
+            { pts: res[2], color: "#2D5A43", fill: "rgba(45, 90, 67, 0.10)" },
+            { pts: res[3], color: "#9A6B2F" }
+          ], lookback);
+          setLegend("leg-2", [
+            { color: "#2D5A43", label: "Admit (" + latest(res[2]).toFixed(1) + "/s)" },
+            { color: "#9A6B2F", label: "Tickets (" + latest(res[3]).toFixed(1) + "/s)" }
+          ], stepStr);
+
+          renderSVGChart("chart-3", [
+            { pts: res[4], color: "#1A1917", dashed: true },
+            { pts: res[5], color: "#9A6B2F", fill: "rgba(154, 107, 47, 0.12)" },
+            { pts: res[6], color: "#8C2D2D" }
+          ], lookback);
+          setLegend("leg-3", [
+            { color: "#1A1917", label: "Limit (" + Math.round(latest(res[4])) + ")" },
+            { color: "#9A6B2F", label: "Inflight (" + Math.round(latest(res[5])) + ")" },
+            { color: "#8C2D2D", label: "Waiters (" + Math.round(latest(res[6])) + ")" }
+          ], stepStr);
+
+          renderSVGChart("chart-4", [
+            { pts: res[7], color: "#2D5A43", fill: "rgba(45, 90, 67, 0.10)" },
+            { pts: res[8], color: "#8C2D2D" }
+          ], lookback);
+          setLegend("leg-4", [
+            { color: "#2D5A43", label: "Requests (" + latest(res[7]).toFixed(1) + "/s)" },
+            { color: "#8C2D2D", label: "p99 RTT (" + p99.toFixed(1) + "ms)" }
+          ], stepStr);
+
+          renderSVGChart("chart-5", [
+            { pts: res[9], color: "#2D5A43", fill: "rgba(45, 90, 67, 0.10)" },
+            { pts: res[10], color: "#9A6B2F" }
+          ], lookback);
+          setLegend("leg-5", [
+            { color: "#2D5A43", label: "Workers Busy (" + Math.round(latest(res[9])) + ")" },
+            { color: "#9A6B2F", label: "DB Acquired (" + Math.round(latest(res[10])) + ")" }
+          ], stepStr);
+
+          renderSVGChart("chart-6", [
+            { pts: res[11], color: "#9A6B2F" },
+            { pts: res[12], color: "#8C2D2D", fill: "rgba(140, 45, 45, 0.10)" }
+          ], lookback);
+          setLegend("leg-6", [
+            { color: "#9A6B2F", label: "PoW Bits (" + Math.round(latest(res[11])) + ")" },
+            { color: "#8C2D2D", label: "Joins (" + latest(res[12]).toFixed(1) + "/s)" }
+          ], stepStr);
+        } catch (err) {
+          if (err && err.message === "401") {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            setConnected(false, "Auth Required");
+            showErr("Enter admin bearer token and click Connect to load live Prometheus telemetry");
+            return;
+          }
+          setConnected(false, "Prometheus Unavailable");
+          showErr(String(err));
+        }
+      }
+
+      function startPolling() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (autoOn) pollTimer = setInterval(poll, 2000);
+        poll();
+      }
+
+      document.getElementById("auth-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        startPolling();
+      });
+      document.getElementById("btn-scrape").onclick = function () { poll(); };
+      rangeSelect.addEventListener("change", function () { poll(); });
+      refreshBtn.onclick = function () {
+        autoOn = !autoOn;
+        refreshBtn.textContent = autoOn ? "Auto 2s" : "Paused";
+        startPolling();
+      };
+
+      startPolling();
+    })();
+  </script>
+</body>
+</html>

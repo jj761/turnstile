@@ -64,6 +64,7 @@ services:
       TURNSTILE_CONFIG: /etc/turnstile/turnstile.yaml
       TURNSTILE_KEYS: ${TURNSTILE_KEYS:-dev1:ZGV2LWtleS0xLXJlcGxhY2UtbWUtd2l0aC0zMi1ieXRlcy1hdC1sZWFzdA==}
       TURNSTILE_ADMIN_TOKEN: ${TURNSTILE_ADMIN_TOKEN:-dev-admin-token-change-me}
+      TURNSTILE_ADMIN_PROMETHEUS_URL: http://prometheus:9090
       TURNSTILE_MODE: ${TURNSTILE_MODE:-auto}
       TURNSTILE_GATE_ALGORITHM: ${TURNSTILE_GATE_ALGORITHM:-gradient2}
     volumes:
@@ -114,6 +115,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD:-turnstile}
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: light
     volumes:
       - ../grafana/provisioning:/etc/grafana/provisioning:ro
       - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
