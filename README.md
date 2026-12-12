@@ -38,15 +38,12 @@ All portal, waiting-room, capacity-shield, and admin cockpit views share the **I
 
 | Surface | URL | Purpose | Preview |
 |---|---|---|---|
-| **Northfield Results Portal** | `http://localhost:8080` | Protected Gradebook student transcript app (`50,000` students, `2.4M` marks) | [portal-home.png](docs/media/portal-home.png) |
-| **Student Sign-In & Ledger** | `http://localhost:8080/login` -> `/results` -> `/results/marksheet` | Bcrypt authentication, Semester SGPA/CGPA/Class Rank, full 8-semester ledger | [portal-results.png](docs/media/portal-results.png) |
-| **Turnstile Waiting Room** | `http://localhost:8080` (during queue/overload) | Live SSE + adaptive polling terminal, WebWorker SHA-256 PoW, FIFO queue counter (`< 30 KiB` bundle, strict CSP) | [waiting-room.png](docs/media/waiting-room.png) |
-| **Turnstile Operations Cockpit** | `http://localhost:9091/admin/ui` | Bearer-authenticated real-time control room (`mode`, rate bounds, pause/resume/reset, canvas telemetry) | [admin-cockpit.png](docs/media/admin-cockpit.png) |
-| **Grafana Live Telemetry** | `http://localhost:3000` | Pre-provisioned 6-panel Turnstile & Gradebook observability dashboard | [grafana-telemetry.png](docs/media/grafana-telemetry.png) |
-| **Prometheus Scrape Pools** | `http://localhost:9090/targets` | Scrapes all `turnstile` and `gradebook` instances at 1s/5s intervals | [prometheus-targets.png](docs/media/prometheus-targets.png) |
-
-<details>
-<summary>Visual Gallery: Desktop & Mobile Screenshots across Portal, Queue Terminal, Admin Cockpit & Observability</summary>
+| **Northfield Results Portal** | `http://localhost:8080` | Protected Gradebook student transcript app (`50,000` students, `2.4M` marks) | [Portal Home](docs/media/portal-home.png) |
+| **Student Sign-In & Ledger** | `http://localhost:8080/login` -> `/results` -> `/results/marksheet` | Bcrypt authentication, Semester SGPA/CGPA/Class Rank, full 8-semester ledger | [Results View](docs/media/portal-results.png) |
+| **Turnstile Waiting Room** | `http://localhost:8080` (during queue/overload) | Live SSE + adaptive polling terminal, WebWorker SHA-256 PoW, FIFO queue counter (`< 30 KiB` bundle, strict CSP) | [Waiting Room](docs/media/waiting-room.png) |
+| **Turnstile Operations Cockpit** | `http://localhost:9091/admin/ui` | Bearer-authenticated real-time control room (`mode`, rate bounds, pause/resume/reset, canvas telemetry) | [Admin Cockpit](docs/media/admin-cockpit.png) |
+| **Grafana Live Telemetry** | `http://localhost:3000` | Pre-provisioned 6-panel Turnstile & Gradebook observability dashboard | [Grafana](docs/media/grafana-telemetry.png) |
+| **Prometheus Scrape Pools** | `http://localhost:9090/targets` | Scrapes all `turnstile` and `gradebook` instances at 1s/5s intervals | [Prometheus](docs/media/prometheus-targets.png) |
 
 #### Northfield Institute of Technology — Results Portal
 ![Portal Home Desktop](docs/media/portal-home.png)
@@ -60,7 +57,7 @@ All portal, waiting-room, capacity-shield, and admin cockpit views share the **I
 #### Consolidated 8-Semester Marksheet
 ![Consolidated Marksheet](docs/media/portal-marksheet.png)
 
-#### Turnstile Waiting Room Terminal (Desktop & 390px Mobile)
+#### Turnstile Waiting Room (Desktop `1440px` & Mobile `390px`)
 | Desktop (`1440px`) | Mobile (`390px`) |
 |---|---|
 | ![Waiting Room Desktop](docs/media/waiting-room.png) | ![Waiting Room Mobile](docs/media/waiting-room-mobile.png) |
@@ -74,8 +71,6 @@ All portal, waiting-room, capacity-shield, and admin cockpit views share the **I
 | Grafana Dashboard (`:3000`) | Prometheus Targets (`:9090`) |
 |---|---|
 | ![Grafana Live Telemetry](docs/media/grafana-telemetry.png) | ![Prometheus Targets](docs/media/prometheus-targets.png) |
-
-</details>
 
 ---
 
