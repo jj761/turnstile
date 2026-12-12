@@ -16,14 +16,15 @@ import (
 
 // RunMeta records metadata written by bench into run.json.
 type RunMeta struct {
-	Experiment string         `json:"experiment"`
-	Title      string         `json:"title"`
-	Scaled     bool           `json:"scaled"`
-	ScaleUsers float64        `json:"scale_users"`
-	GitCommit  string         `json:"git_commit"`
-	Timestamp  string         `json:"timestamp"`
-	Profile    string         `json:"profile"`
-	Host       map[string]any `json:"host,omitempty"`
+	Experiment  string         `json:"experiment"`
+	Title       string         `json:"title"`
+	Scaled      bool           `json:"scaled"`
+	ScaleUsers  float64        `json:"scale_users"`
+	GitCommit   string         `json:"git_commit"`
+	Timestamp   string         `json:"timestamp"`
+	Profile     string         `json:"profile"`
+	BeforeUsers int            `json:"before_users,omitempty"`
+	Host        map[string]any `json:"host,omitempty"`
 }
 
 // DockerStatRow captures one sampled CPU/memory row from docker_stats.csv.
@@ -39,13 +40,15 @@ type DockerStatRow struct {
 // Summary extends crowd.Summary with report-level fields (knee, CPU flags, metadata).
 type Summary struct {
 	crowd.Summary
-	Experiment    string  `json:"experiment,omitempty"`
-	Title         string  `json:"title,omitempty"`
-	Scaled        bool    `json:"scaled"`
-	KneeSec       *int    `json:"knee_sec,omitempty"`
-	KneeUsers     *int64  `json:"knee_users,omitempty"`
-	MaxTurnCPU    float64 `json:"max_turnstile_cpu_pct,omitempty"`
-	MaxHAProxyCPU float64 `json:"max_haproxy_cpu_pct,omitempty"`
+	Experiment          string   `json:"experiment,omitempty"`
+	Title               string   `json:"title,omitempty"`
+	Scaled              bool     `json:"scaled"`
+	KneeSec             *int     `json:"knee_sec,omitempty"`
+	KneeUsers           *int64   `json:"knee_users,omitempty"`
+	MaxTurnCPU          float64  `json:"max_turnstile_cpu_pct,omitempty"`
+	MaxHAProxyCPU       float64  `json:"max_haproxy_cpu_pct,omitempty"`
+	PrequeueSpearmanRho *float64 `json:"prequeue_spearman_rho,omitempty"`
+	PrequeueOrdered     *bool    `json:"prequeue_ordered,omitempty"`
 }
 
 // LoadedRun holds all parsed data from a benchmark run directory.
@@ -218,6 +221,25 @@ func computeSummary(lr *LoadedRun) Summary {
 		sum.InvalidReasons = append(sum.InvalidReasons, fmt.Sprintf("haproxy sustained >85%% CPU limit (%d samples)", haHighTicks))
 	}
 
+	if lr.Meta.Profile == "prequeue" && lr.Meta.BeforeUsers > 0 {
+		rho, ordered, ok := computePrequeueStats(lr.Users, lr.Meta.BeforeUsers)
+		if ok {
+			v := math.Round(rho*10000) / 10000
+			return Summary{
+				Summary:             sum,
+				Experiment:          lr.Meta.Experiment,
+				Title:               lr.Meta.Title,
+				Scaled:              lr.Meta.Scaled,
+				KneeSec:             kneeSec,
+				KneeUsers:           kneeUsers,
+				MaxTurnCPU:          round2(maxTurnCPU * 100),
+				MaxHAProxyCPU:       round2(maxHACPU * 100),
+				PrequeueSpearmanRho: &v,
+				PrequeueOrdered:     &ordered,
+			}
+		}
+	}
+
 	return Summary{
 		Summary:       sum,
 		Experiment:    lr.Meta.Experiment,
@@ -228,6 +250,53 @@ func computeSummary(lr *LoadedRun) Summary {
 		MaxTurnCPU:    round2(maxTurnCPU * 100),
 		MaxHAProxyCPU: round2(maxHACPU * 100),
 	}
+}
+
+func computePrequeueStats(users []crowd.UserRecord, beforeUsers int) (rho float64, ordered bool, ok bool) {
+	valid := make([]crowd.UserRecord, 0, len(users))
+	for _, u := range users {
+		if u.JoinSentMs > 0 && u.Seq > 0 {
+			valid = append(valid, u)
+		}
+	}
+	if len(valid) <= beforeUsers || beforeUsers < 20 {
+		return 0, false, false
+	}
+	sort.Slice(valid, func(i, j int) bool { return valid[i].JoinSentMs < valid[j].JoinSentMs })
+	// Trim a small 5% boundary band around opens_at to absorb container-launch clock offset (±1s).
+	margin := max(1, beforeUsers/20)
+	pre := valid[:beforeUsers-margin]
+	post := valid[min(len(valid)-1, beforeUsers+margin):]
+
+	var maxPre int64
+	for _, u := range pre {
+		if u.Seq > maxPre {
+			maxPre = u.Seq
+		}
+	}
+	minPost := post[0].Seq
+	for _, u := range post {
+		if u.Seq < minPost {
+			minPost = u.Seq
+		}
+	}
+	ordered = maxPre < minPost
+
+	// Spearman rank correlation between JoinSentMs rank (0..n-1) and Seq rank within prequeue cohort.
+	n := len(pre)
+	idxBySeq := make([]int, n)
+	for i := range n {
+		idxBySeq[i] = i
+	}
+	sort.Slice(idxBySeq, func(i, j int) bool { return pre[idxBySeq[i]].Seq < pre[idxBySeq[j]].Seq })
+	var sumD2 float64
+	for seqRank, origIdx := range idxBySeq {
+		d := float64(origIdx - seqRank)
+		sumD2 += d * d
+	}
+	nf := float64(n)
+	rho = 1.0 - (6.0*sumD2)/(nf*(nf*nf-1.0))
+	return rho, ordered, true
 }
 
 func readUsersCSV(path string) ([]crowd.UserRecord, error) {

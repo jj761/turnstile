@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turnstile Admin Console</title>
+  <style>
+    :root { --bg: #0f172a; --fg: #f8fafc; --muted: #94a3b8; --card: #1e293b; --border: #334155; --accent: #38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); padding: 1.25rem; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 1rem; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; }
+    .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .val { font-size: 1.4rem; font-weight: 700; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    button, select, input { background: #0f172a; color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.75rem; font-size: 0.88rem; }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.75rem; }
+    canvas { width: 100%; height: 90px; display: block; margin-top: 0.4rem; }
+    .err { color: #fca5a5; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 style="margin:0;font-size:1.25rem">Turnstile Admin</h1>
+        <div id="sub" style="color:var(--muted);font-size:0.85rem">Polling /admin/state every 1s</div>
+      </div>
+      <div class="controls">
+        <input id="tok" type="password" placeholder="Bearer token (if configured)">
+        <select id="mode">
+          <option value="off">off</option>
+          <option value="limiter">limiter</option>
+          <option value="auto">auto</option>
+          <option value="always">always</option>
+        </select>
+        <button id="btn-mode">Set Mode</button>
+        <button id="btn-pause">Pause</button>
+        <button id="btn-resume">Resume</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+    </div>
+    <div id="err" class="err"></div>
+
+    <div class="grid">
+      <div class="card"><div class="label">Mode / Room</div><div id="v-mode" class="val">—</div></div>
+      <div class="card"><div class="label">Leader</div><div id="v-leader" class="val">—</div></div>
+      <div class="card"><div class="label">Waiting</div><div id="v-waiting" class="val">—</div></div>
+      <div class="card"><div class="label">Served / Seq</div><div id="v-seq" class="val">—</div></div>
+      <div class="card"><div class="label">Admit Rate (/s)</div><div id="v-rate" class="val">—</div></div>
+      <div class="card"><div class="label">Active Users</div><div id="v-active" class="val">—</div></div>
+      <div class="card"><div class="label">Gate (Inf/Lim)</div><div id="v-gate" class="val">—</div></div>
+      <div class="card"><div class="label">Redeem Ratio</div><div id="v-redeem" class="val">—</div></div>
+    </div>
+
+    <div class="charts">
+      <div class="card"><div class="label">Waiting Queue</div><canvas id="c-wait" width="320" height="90"></canvas></div>
+      <div class="card"><div class="label">Admit Rate (req/s)</div><canvas id="c-rate" width="320" height="90"></canvas></div>
+      <div class="card"><div class="label">Gate Inflight</div><canvas id="c-inf" width="320" height="90"></canvas></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var tokEl = document.getElementById("tok");
+    tokEl.value = sessionStorage.getItem("ts_adm_tok") || "";
+    tokEl.addEventListener("input", function(){ sessionStorage.setItem("ts_adm_tok", tokEl.value); });
+
+    var hist = { wait: [], rate: [], inf: [] };
+    function headers() {
+      var h = { "Content-Type": "application/json" };
+      if (tokEl.value) h["Authorization"] = "Bearer " + tokEl.value;
+      return h;
+    }
+    function spark(id, arr, color) {
+      var c = document.getElementById(id), ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      if (arr.length < 2) return;
+      var mx = Math.max.apply(null, arr.concat([1]));
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+      for (var i = 0; i < arr.length; i++) {
+        var x = (i / (arr.length - 1)) * (c.width - 4) + 2;
+        var y = c.height - 4 - (arr[i] / mx) * (c.height - 8);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    async function post(path, body) {
+      document.getElementById("err").textContent = "";
+      var res = await fetch(path, { method: "POST", headers: headers(), body: body ? JSON.stringify(body) : "{}" });
+      if (!res.ok) document.getElementById("err").textContent = path + " -> HTTP " + res.status;
+      poll();
+    }
+    document.getElementById("btn-mode").onclick = function(){ post("/admin/mode", { mode: document.getElementById("mode").value }); };
+    document.getElementById("btn-pause").onclick = function(){ post("/admin/pause"); };
+    document.getElementById("btn-resume").onclick = function(){ post("/admin/resume"); };
+    document.getElementById("btn-reset").onclick = function(){ post("/admin/reset"); };
+
+    async function poll() {
+      try {
+        var res = await fetch("/admin/state", { headers: headers(), cache: "no-store" });
+        if (!res.ok) { document.getElementById("err").textContent = "/admin/state HTTP " + res.status; return; }
+        var s = await res.json();
+        document.getElementById("err").textContent = "";
+        document.getElementById("mode").value = s.mode;
+        document.getElementById("v-mode").textContent = s.mode + " (" + (s.room_active ? "active" : "idle") + (s.paused ? ", paused" : "") + ")";
+        document.getElementById("v-leader").textContent = s.leader || (s.is_leader ? s.node_id : "none");
+        document.getElementById("v-waiting").textContent = String(s.waiting);
+        document.getElementById("v-seq").textContent = s.served_upto + " / " + s.seq;
+        document.getElementById("v-rate").textContent = s.admit_rate.toFixed(1);
+        document.getElementById("v-active").textContent = String(s.active_users);
+        document.getElementById("v-gate").textContent = s.gate_inflight + " / " + s.gate_limit;
+        document.getElementById("v-redeem").textContent = s.redeem_ratio.toFixed(2);
+        hist.wait.push(s.waiting); hist.rate.push(s.admit_rate); hist.inf.push(s.gate_inflight);
+        ["wait","rate","inf"].forEach(function(k){ if (hist[k].length > 60) hist[k].shift(); });
+        spark("c-wait", hist.wait, "#38bdf8");
+        spark("c-rate", hist.rate, "#4ade80");
+        spark("c-inf", hist.inf, "#f59e0b");
+      } catch (e) {
+        document.getElementById("err").textContent = String(e);
+      }
+    }
+    poll();
+    setInterval(poll, 1000);
+  })();
+  </script>
+</body>
+</html>

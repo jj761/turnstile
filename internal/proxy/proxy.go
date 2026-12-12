@@ -18,6 +18,9 @@ import (
 	"turnstile/internal/config"
 	"turnstile/internal/gate"
 	"turnstile/internal/metrics"
+	"turnstile/internal/queue"
+	"turnstile/internal/room"
+	"turnstile/internal/token"
 )
 
 //go:embed busy.html
@@ -74,12 +77,40 @@ func (t *rttTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-// Handler is the main Turnstile HTTP entrypoint handling healthz, gate, and reverse proxying.
+// StateProvider exposes cached cluster state and active-user HLL recording.
+type StateProvider interface {
+	LocalState() (st queue.State, degraded bool, lastRefresh time.Time)
+	RecordActive(sid string)
+}
+
+// Option customizes optional dependencies on proxy.Handler.
+type Option func(*Handler)
+
+// WithRoom attaches a waiting-room Handler to the proxy.
+func WithRoom(r *room.Handler) Option {
+	return func(h *Handler) { h.room = r }
+}
+
+// WithKeys attaches a token.KeyRing for verifying and refreshing passes.
+func WithKeys(k *token.KeyRing) Option {
+	return func(h *Handler) { h.keys = k }
+}
+
+// WithStateProvider attaches a controller.Runtime (or stub) to the proxy.
+func WithStateProvider(sp StateProvider) Option {
+	return func(h *Handler) { h.state = sp }
+}
+
+// Handler is the main Turnstile HTTP entrypoint handling healthz, room, pass validation, gate, and reverse proxying.
 type Handler struct {
 	cfg      config.Config
+	clk      clock.Clock
 	gate     *gate.Gate
 	hist     *gate.RTTHistogram
 	metrics  *metrics.Metrics
+	room     *room.Handler
+	keys     *token.KeyRing
+	state    StateProvider
 	rp       *httputil.ReverseProxy
 	busyTmpl *template.Template
 	busyBody []byte
@@ -96,7 +127,7 @@ type Handler struct {
 }
 
 // New constructs a proxy Handler for cfg, g, hist, and m.
-func New(cfg config.Config, g *gate.Gate, hist *gate.RTTHistogram, m *metrics.Metrics, clk clock.Clock) (*Handler, error) {
+func New(cfg config.Config, g *gate.Gate, hist *gate.RTTHistogram, m *metrics.Metrics, clk clock.Clock, opts ...Option) (*Handler, error) {
 	if clk == nil {
 		clk = clock.Real()
 	}
@@ -120,12 +151,16 @@ func New(cfg config.Config, g *gate.Gate, hist *gate.RTTHistogram, m *metrics.Me
 
 	h := &Handler{
 		cfg:      cfg,
+		clk:      clk,
 		gate:     g,
 		hist:     hist,
 		metrics:  m,
 		busyTmpl: tmpl,
 		busyBody: busyBuf.Bytes(),
 		mode:     cfg.Mode,
+	}
+	for _, opt := range opts {
+		opt(h)
 	}
 
 	rp := &httputil.ReverseProxy{
@@ -162,8 +197,19 @@ func New(cfg config.Config, g *gate.Gate, hist *gate.RTTHistogram, m *metrics.Me
 	return h, nil
 }
 
-// Mode returns the active operating mode.
+// SetStateProvider attaches the controller runtime after construction.
+func (h *Handler) SetStateProvider(sp StateProvider) {
+	h.state = sp
+}
+
+// Mode returns the active operating mode (preferring cluster state when healthy).
 func (h *Handler) Mode() string {
+	if h.state != nil {
+		st, degraded, _ := h.state.LocalState()
+		if !degraded && st.Mode != "" {
+			return st.Mode
+		}
+	}
 	h.modeMu.RLock()
 	defer h.modeMu.RUnlock()
 	return h.mode
@@ -182,11 +228,40 @@ func (h *Handler) SetMode(mode string) error {
 	}
 }
 
-// ServeHTTP routes Turnstile health endpoints, gate admission, and upstream proxying.
+// DrainNodeStats implements controller.StatsSource by returning per-second request/shed/drop/room deltas.
+func (h *Handler) DrainNodeStats() queue.NodeStats {
+	h.statsMu.Lock()
+	reqs := h.reqs
+	sheds := h.sheds
+	drops := h.drops
+	h.reqs = 0
+	h.sheds = 0
+	h.drops = 0
+	h.statsMu.Unlock()
+
+	var newPasses, joins int64
+	if h.room != nil {
+		newPasses, joins = h.room.DrainDeltas()
+	}
+
+	return queue.NodeStats{
+		Requests:  reqs,
+		Sheds:     sheds,
+		Drops:     drops,
+		NewPasses: newPasses,
+		Joins:     joins,
+	}
+}
+
+// ServeHTTP routes Turnstile health/room endpoints, pass checks, gate admission, and upstream proxying.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/__turnstile/healthz" {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/__turnstile/") && h.room != nil {
+		h.room.ServeHTTP(w, r)
 		return
 	}
 
@@ -197,15 +272,107 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	outcomeLabel := "proxied"
 	if h.isBypassed(r.URL.Path) {
-		outcomeLabel = "bypass"
+		h.proxyThroughGate(w, r, "bypass", nil)
+		return
 	}
 
-	h.proxyThroughGate(w, r, outcomeLabel)
+	if mode == "limiter" || h.room == nil || h.keys == nil {
+		h.proxyThroughGate(w, r, "proxied", nil)
+		return
+	}
+
+	now := h.clk.Now()
+	if passTok, _, ok := h.verifyIncomingPass(r, now); ok {
+		if h.state != nil {
+			h.state.RecordActive(passTok.Sid)
+		}
+		var onAdmit func()
+		if now.Unix()-passTok.Seen > 60 {
+			claims := passTok
+			claims.Seen = now.Unix()
+			onAdmit = func() {
+				if signed, err := h.keys.SignPass(claims); err == nil {
+					h.room.WritePassCookie(w, signed)
+				}
+			}
+		}
+		h.proxyThroughGate(w, r, "pass_valid", onAdmit)
+		return
+	}
+
+	var st queue.State
+	degraded := false
+	if h.state != nil {
+		st, degraded, _ = h.state.LocalState()
+	}
+
+	if mode == "auto" && !st.RoomActive {
+		if degraded {
+			h.proxyThroughGate(w, r, "proxied", nil)
+			return
+		}
+		// Room inactive in auto mode: grant auto-pass ONLY if gate admits the request.
+		h.proxyThroughGate(w, r, "proxied", func() {
+			_, didHash := h.room.EnsureDeviceCookie(w, r)
+			sid := token.NewRandomID()
+			passTok, err := h.keys.SignPass(token.PassClaims{
+				E:    h.cfg.Room.EventID,
+				Sid:  sid,
+				D:    didHash,
+				Iat:  now.Unix(),
+				Exp:  now.Add(h.cfg.Room.PassTTL).Unix(),
+				Seen: now.Unix(),
+			})
+			if err == nil {
+				h.room.WritePassCookie(w, passTok)
+				h.room.RecordNewPass(sid)
+			}
+		})
+		return
+	}
+
+	// Waiting room is active (or mode == "always") and visitor lacks a valid pass.
+	h.incMetric("room_served")
+	if prefersJSON(r) {
+		w.Header().Set("Retry-After", "5")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"error":       "waiting_room_required",
+			"retry_after": 5,
+		})
+		return
+	}
+	h.room.ServeRoomHTML(w, r)
 }
 
-func (h *Handler) proxyThroughGate(w http.ResponseWriter, r *http.Request, outcomeLabel string) {
+func (h *Handler) verifyIncomingPass(r *http.Request, now time.Time) (token.PassClaims, string, bool) {
+	didC, err := r.Cookie(h.cfg.Cookies.Prefix + "did")
+	if err != nil || didC.Value == "" {
+		return token.PassClaims{}, "", false
+	}
+	passC, err := r.Cookie(h.cfg.Cookies.Prefix + "pass")
+	if err != nil || passC.Value == "" {
+		return token.PassClaims{}, "", false
+	}
+	claims, err := h.keys.VerifyPass(passC.Value, h.cfg.Room.EventID, token.DeviceHash(didC.Value), now, h.cfg.Room.PassIdle)
+	if err != nil {
+		if h.metrics != nil {
+			reason := "bad_sig"
+			var inv *token.InvalidError
+			if errors.As(err, &inv) {
+				reason = inv.Reason
+			}
+			h.metrics.TokenInvalidTotal.WithLabelValues("ps", reason).Inc()
+		}
+		return token.PassClaims{}, "", false
+	}
+	return claims, didC.Value, true
+}
+
+func (h *Handler) proxyThroughGate(w http.ResponseWriter, r *http.Request, outcomeLabel string, onAdmit func()) {
 	h.recordReq()
 	release, err := h.gate.Acquire(r.Context())
 	if err != nil {
@@ -216,6 +383,10 @@ func (h *Handler) proxyThroughGate(w http.ResponseWriter, r *http.Request, outco
 			return
 		}
 		return
+	}
+
+	if onAdmit != nil {
+		onAdmit()
 	}
 
 	out := &rttOutcome{}

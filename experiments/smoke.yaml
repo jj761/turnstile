@@ -1,0 +1,19 @@
+name: smoke
+title: "Quick end-to-end waiting-room smoke verification"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 2
+  env:
+    TURNSTILE_MODE: always
+    TURNSTILE_GATE_ALGORITHM: gradient2
+    TURNSTILE_POW_ENABLED: "false"
+crowd:
+  profile: steady
+  rate: 30
+  duration: 4s
+  seed: 5
+  queue_abandon: 0
+pass_criteria:
+  served_pct_min: 95
+  client_timeouts_max: 0
+  order_inversions_max: 0

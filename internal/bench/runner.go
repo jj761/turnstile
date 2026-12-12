@@ -139,9 +139,7 @@ func BuildCrowdArgs(composeFlags []string, spec Spec, outDir string, scaleUsers 
 	if spec.Crowd.IPPool > 0 {
 		args = append(args, "--ip-pool", strconv.Itoa(spec.Crowd.IPPool))
 	}
-	if spec.Crowd.QueueAbandon > 0 {
-		args = append(args, "--queue-abandon", fmt.Sprintf("%.4f", spec.Crowd.QueueAbandon))
-	}
+	args = append(args, "--queue-abandon", fmt.Sprintf("%.4f", spec.Crowd.QueueAbandon))
 	return args
 }
 
@@ -197,6 +195,20 @@ func (r *Runner) Run(ctx context.Context, specPath string, opts Options) (string
 
 	if err := r.resetState(ctx, cf, env, spec); err != nil {
 		return "", err
+	}
+
+	if spec.Crowd.Profile == "prequeue" && spec.Crowd.BeforeSeconds > 0 && spec.Turnstile.Nodes > 0 {
+		// Wait offset: ~4.5s covers turnstile recreate + healthz check + crowd container spawn.
+		opensAt := time.Now().UTC().Add(time.Duration(spec.Crowd.BeforeSeconds*float64(time.Second)) + 4500*time.Millisecond)
+		env = append(env, "TURNSTILE_ROOM_OPENS_AT="+opensAt.Format(time.RFC3339))
+		upTS := append([]string{"compose"}, cf...)
+		upTS = append(upTS, "up", "-d", "--no-build", "--force-recreate", "--scale", fmt.Sprintf("turnstile=%d", spec.Turnstile.Nodes), "turnstile")
+		if out, err := r.exec.Run(ctx, env, "docker", upTS...); err != nil {
+			return "", fmt.Errorf("recreate prequeue turnstile: %w\n%s", err, string(out))
+		}
+		if err := waitHealthy(ctx, true); err != nil {
+			return "", err
+		}
 	}
 
 	statsStop := make(chan struct{})
@@ -477,14 +489,19 @@ func (r *Runner) writeRunMeta(ctx context.Context, outDir string, spec Spec, opt
 	if out, err := r.exec.Run(ctx, nil, "docker", "version", "--format", "{{.Server.Version}}"); err == nil {
 		dockerVer = strings.TrimSpace(string(out))
 	}
+	beforeUsers := spec.Crowd.BeforeUsers
+	if opts.ScaleUsers != 1.0 && beforeUsers > 0 {
+		beforeUsers = max(1, int(float64(beforeUsers)*opts.ScaleUsers+0.5))
+	}
 	meta := report.RunMeta{
-		Experiment: spec.Name,
-		Title:      spec.Title,
-		Scaled:     opts.ScaleUsers != 1.0,
-		ScaleUsers: opts.ScaleUsers,
-		GitCommit:  commit,
-		Timestamp:  stamp,
-		Profile:    spec.Crowd.Profile,
+		Experiment:  spec.Name,
+		Title:       spec.Title,
+		Scaled:      opts.ScaleUsers != 1.0,
+		ScaleUsers:  opts.ScaleUsers,
+		GitCommit:   commit,
+		Timestamp:   stamp,
+		Profile:     spec.Crowd.Profile,
+		BeforeUsers: beforeUsers,
 		Host: map[string]any{
 			"os":             runtime.GOOS,
 			"arch":           runtime.GOARCH,

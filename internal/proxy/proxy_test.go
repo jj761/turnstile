@@ -1,16 +1,22 @@
 package proxy
 
 import (
+	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"turnstile/internal/clock"
 	"turnstile/internal/config"
 	"turnstile/internal/gate"
 	"turnstile/internal/metrics"
+	"turnstile/internal/queue"
+	"turnstile/internal/room"
+	"turnstile/internal/token"
 )
 
 func TestProxyHeaderHygieneAndModes(t *testing.T) {
@@ -147,4 +153,122 @@ func TestProxySheddingBusyPageAndJSON(t *testing.T) {
 	}
 	close(block)
 	<-bgDone
+}
+
+type fakeState struct {
+	mu       sync.RWMutex
+	st       queue.State
+	degraded bool
+}
+
+func (f *fakeState) LocalState() (queue.State, bool, time.Time) {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	return f.st, f.degraded, time.Now()
+}
+
+func (f *fakeState) RecordActive(string) {}
+
+func TestProxyAutoRoomPassAndDegradedFallback(t *testing.T) {
+	upstreamHits := 0
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upstreamHits++
+		_, _ = w.Write([]byte("results"))
+	}))
+	defer upstream.Close()
+
+	cfg := config.Default()
+	cfg.Upstream = upstream.URL
+	cfg.Mode = "auto"
+	cfg.PoW.Enabled = false
+	cfg.Keys = []config.SigningKey{{ID: "k1", Secret: []byte("0123456789abcdef0123456789abcdef")}} //nolint:gosec // Test key.
+	_ = cfg.Validate()
+
+	fc := clock.NewFake(time.Unix(1700000000, 0).UTC())
+	store := queue.NewFakeStore(fc, "auto", time.Time{})
+	kr, _ := token.NewKeyRing(cfg.Keys)
+	sp := &fakeState{st: queue.State{Mode: "auto", RoomActive: false, RedeemRatio: 1.0}}
+	m := metrics.New()
+	rm, err := room.New(cfg, store, kr, fc, m, room.WithStateProvider(sp))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := gate.New(gate.NewFixed(10), fc, time.Second, m)
+	h, err := New(cfg, g, gate.NewRTTHistogram(fc), m, fc, WithRoom(rm), WithKeys(kr), WithStateProvider(sp))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ts := httptest.NewServer(h)
+	defer ts.Close()
+
+	// 1. Inactive auto mode: visitor gets auto-pass + upstream response.
+	jar, _ := cookiejar.New(nil)
+	passClient := &http.Client{Jar: jar}
+	resp, err := passClient.Get(ts.URL + "/results")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || string(body) != "results" {
+		t.Fatalf("unexpected auto-pass response: %d %q", resp.StatusCode, string(body))
+	}
+
+	// 2. Activate waiting room: visitor WITH pass still reaches upstream, visitor WITHOUT pass gets room HTML / 429 JSON.
+	sp.mu.Lock()
+	sp.st.RoomActive = true
+	sp.mu.Unlock()
+
+	fc.Advance(90 * time.Second) // trigger >60s idle sliding refresh
+	respPass, err := passClient.Get(ts.URL + "/results")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = respPass.Body.Close()
+	if respPass.StatusCode != http.StatusOK {
+		t.Fatalf("pass holder blocked when room active: %d", respPass.StatusCode)
+	}
+
+	// Verify Set-Cookie refreshed ts_pass on sliding interval.
+	if !strings.Contains(strings.Join(respPass.Header.Values("Set-Cookie"), ";"), "ts_pass=") {
+		t.Fatalf("expected refreshed ts_pass Set-Cookie header")
+	}
+
+	// New HTML visitor without pass gets waiting room HTML.
+	newResp, err := http.Get(ts.URL + "/results")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newBody, _ := io.ReadAll(newResp.Body)
+	_ = newResp.Body.Close()
+	if newResp.StatusCode != http.StatusOK || !strings.Contains(string(newBody), `data-turnstile="room"`) {
+		t.Fatalf("expected waiting room HTML, got %d %q", newResp.StatusCode, string(newBody))
+	}
+
+	// JSON caller without pass gets 429 + Retry-After.
+	reqJSON, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/x", nil)
+	reqJSON.Header.Set("Accept", "application/json")
+	jResp, err := http.DefaultClient.Do(reqJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = jResp.Body.Close()
+	if jResp.StatusCode != http.StatusTooManyRequests || jResp.Header.Get("Retry-After") != "5" {
+		t.Fatalf("expected 429 JSON with Retry-After=5, got %d", jResp.StatusCode)
+	}
+
+	// 3. Redis outage while room inactive allows pass holders and falls back to gate.
+	sp.mu.Lock()
+	sp.st.RoomActive = false
+	sp.degraded = true
+	sp.mu.Unlock()
+	degResp, err := http.Get(ts.URL + "/results")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = degResp.Body.Close()
+	if degResp.StatusCode != http.StatusOK || upstreamHits != 3 {
+		t.Fatalf("expected degraded gate fallback to reach upstream (hits=%d, status=%d)", upstreamHits, degResp.StatusCode)
+	}
 }

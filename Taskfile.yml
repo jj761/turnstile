@@ -45,7 +45,7 @@ tasks:
   test:integration:
     desc: Run integration tests
     cmds:
-      - go test -tags=integration ./internal/gradebook/...
+      - go test -tags=integration ./internal/gradebook/... ./internal/queue/... ./internal/proxy/...
 
   fuzz:
     desc: Run fuzz tests (30s each)
@@ -100,7 +100,7 @@ tasks:
   smoke:
     desc: Run end-to-end smoke test
     cmds:
-      - echo "not yet implemented (starts in M3)"
+      - go run ./cmd/bench run experiments/smoke.yaml
 
   bench:
     desc: "Run a single experiment (usage: task bench -- E2)"

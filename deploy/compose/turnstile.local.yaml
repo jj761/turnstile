@@ -45,15 +45,15 @@ room:
   pass_idle: 10m
   slo_p95: 300ms
   rate:
-    initial: 5
-    min: 1
+    initial: 50
+    min: 15
     max: 2000
-    increase_pct: 10
-    increase_min: 1
-    decrease_factor: 0.75
+    increase_pct: 1.5
+    increase_min: 0.5
+    decrease_factor: 0.85
   activate:
-    shed_ratio: 0.01
-    ticks: 3
+    shed_ratio: 0.005
+    ticks: 2
   deactivate:
     util_below: 0.5
     calm_seconds: 60

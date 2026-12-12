@@ -3,6 +3,8 @@ package crowd
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +13,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -124,13 +127,8 @@ func (r *Runner) RunUser(ctx context.Context, idx int, schedTime, actualStart ti
 			},
 		}
 
-		outcome, attempts, timeouts, resultMs := r.runSingleJourney(ctx, client, rng, rollNo, password, clientIP)
+		outcome := r.runSingleJourney(ctx, client, rng, rollNo, password, clientIP, &userRec)
 		userRec.Outcome = outcome
-		userRec.Attempts += attempts
-		userRec.ClientTimeouts += timeouts
-		if resultMs > 0 && userRec.ResultMs == 0 {
-			userRec.ResultMs = resultMs
-		}
 
 		if r.cfg.Profile.Profile != "ramp" || r.endTime.IsZero() || time.Now().After(r.endTime) || ctx.Err() != nil {
 			break
@@ -144,38 +142,76 @@ func (r *Runner) RunUser(ctx context.Context, idx int, schedTime, actualStart ti
 	r.rec.RecordUser(idx, userRec)
 }
 
-func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng *rand.Rand, rollNo, password, clientIP string) (outcome string, attempts, timeouts int, resultMs int64) {
-	r.rec.UserEnteredInside()
-	defer r.rec.UserLeftInside()
+func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng *rand.Rand, rollNo, password, clientIP string, rec *UserRecord) string {
+	inside := false
+	defer func() {
+		if inside {
+			r.rec.UserLeftInside()
+		}
+	}()
 
-	// Step 1: GET /
-	ok, att, to := r.retryStep(ctx, func() (bool, ErrorKind) {
-		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/", nil, clientIP, ClassApp, true)
-		if errKind != ErrNone {
-			return false, errKind
+	enterRoomAndPass := func() string {
+		if inside {
+			r.rec.UserLeftInside()
+			inside = false
 		}
-		if strings.Contains(body, `data-turnstile="room"`) || strings.Contains(body, `data-turnstile="busy"`) || code == http.StatusServiceUnavailable || code == http.StatusTooManyRequests {
-			return false, ErrBusy
+		res := r.waitInRoom(ctx, client, rng, clientIP, rec)
+		if res == "served" && !inside {
+			r.rec.UserEnteredInside()
+			inside = true
 		}
-		if code != http.StatusOK {
-			return false, Err5xx
+		return res
+	}
+
+	// Step 1: GET / (may serve waiting room HTML if active, or direct app / auto-pass).
+	step1Done := false
+	for att := 0; att < maxStepAttempts && !step1Done; att++ {
+		if ctx.Err() != nil {
+			return "incomplete"
 		}
-		return true, ErrNone
-	}, rng)
-	attempts += att
-	timeouts += to
-	if !ok {
-		return "gave_up", attempts, timeouts, 0
+		rec.Attempts++
+		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/", nil, "", clientIP, ClassApp, true)
+		if errKind == ErrTimeout {
+			rec.ClientTimeouts++
+		}
+		if errKind == ErrNone && code == http.StatusOK && !strings.Contains(body, `data-turnstile="room"`) && !strings.Contains(body, `data-turnstile="busy"`) {
+			step1Done = true
+			if !inside {
+				r.rec.UserEnteredInside()
+				inside = true
+			}
+			break
+		}
+		if errKind == ErrNone && strings.Contains(body, `data-turnstile="room"`) {
+			outcome := enterRoomAndPass()
+			if outcome != "served" {
+				return outcome
+			}
+			step1Done = true
+			break
+		}
+		if !r.think(ctx, rng, time.Second, 3*time.Second) {
+			return "incomplete"
+		}
+	}
+	if !step1Done {
+		return "gave_up"
 	}
 
 	// Step 2: Think 2-5s -> GET /login -> Think 3-8s -> POST /login
 	if !r.think(ctx, rng, 2*time.Second, 5*time.Second) {
-		return "incomplete", attempts, timeouts, 0
+		return "incomplete"
 	}
-	ok, att, to = r.retryStep(ctx, func() (bool, ErrorKind) {
-		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/login", nil, clientIP, ClassApp, true)
+	ok, att, to := r.retryStep(ctx, func() (bool, ErrorKind) {
+		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/login", nil, "", clientIP, ClassApp, true)
 		if errKind != ErrNone {
 			return false, errKind
+		}
+		if strings.Contains(body, `data-turnstile="room"`) {
+			if out := enterRoomAndPass(); out != "served" {
+				return false, ErrOther
+			}
+			return false, ErrBusy
 		}
 		if strings.Contains(body, `data-turnstile="busy"`) || code == http.StatusServiceUnavailable || code == http.StatusTooManyRequests {
 			return false, ErrBusy
@@ -185,20 +221,26 @@ func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng 
 		}
 		return true, ErrNone
 	}, rng)
-	attempts += att
-	timeouts += to
+	rec.Attempts += att
+	rec.ClientTimeouts += to
 	if !ok {
-		return "gave_up", attempts, timeouts, 0
+		return "gave_up"
 	}
 
 	if !r.think(ctx, rng, 3*time.Second, 8*time.Second) {
-		return "incomplete", attempts, timeouts, 0
+		return "incomplete"
 	}
 	form := url.Values{"roll_no": {rollNo}, "password": {password}}.Encode()
 	ok, att, to = r.retryStep(ctx, func() (bool, ErrorKind) {
-		code, body, errKind := r.doReq(ctx, client, http.MethodPost, r.cfg.Target+"/login", strings.NewReader(form), clientIP, ClassApp, true)
+		code, body, errKind := r.doReq(ctx, client, http.MethodPost, r.cfg.Target+"/login", strings.NewReader(form), "application/x-www-form-urlencoded", clientIP, ClassApp, true)
 		if errKind != ErrNone {
 			return false, errKind
+		}
+		if strings.Contains(body, `data-turnstile="room"`) {
+			if out := enterRoomAndPass(); out != "served" {
+				return false, ErrOther
+			}
+			return false, ErrBusy
 		}
 		if strings.Contains(body, `data-turnstile="busy"`) || code == http.StatusServiceUnavailable || code == http.StatusTooManyRequests {
 			return false, ErrBusy
@@ -208,17 +250,23 @@ func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng 
 		}
 		return true, ErrNone
 	}, rng)
-	attempts += att
-	timeouts += to
+	rec.Attempts += att
+	rec.ClientTimeouts += to
 	if !ok {
-		return "gave_up", attempts, timeouts, 0
+		return "gave_up"
 	}
 
 	// Step 3: GET /results?sem=8
 	ok, att, to = r.retryStep(ctx, func() (bool, ErrorKind) {
-		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/results?sem=8", nil, clientIP, ClassApp, true)
+		code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/results?sem=8", nil, "", clientIP, ClassApp, true)
 		if errKind != ErrNone {
 			return false, errKind
+		}
+		if strings.Contains(body, `data-turnstile="room"`) {
+			if out := enterRoomAndPass(); out != "served" {
+				return false, ErrOther
+			}
+			return false, ErrBusy
 		}
 		if strings.Contains(body, `data-turnstile="busy"`) || code == http.StatusServiceUnavailable || code == http.StatusTooManyRequests {
 			return false, ErrBusy
@@ -228,22 +276,30 @@ func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng 
 		}
 		return true, ErrNone
 	}, rng)
-	attempts += att
-	timeouts += to
+	rec.Attempts += att
+	rec.ClientTimeouts += to
 	if !ok {
-		return "gave_up", attempts, timeouts, 0
+		return "gave_up"
 	}
-	resultMs = time.Now().UnixMilli()
+	if rec.ResultMs == 0 {
+		rec.ResultMs = time.Now().UnixMilli()
+	}
 
 	// Step 4: Think 5-15s, 50% GET /results/marksheet
 	if !r.think(ctx, rng, 5*time.Second, 15*time.Second) {
-		return "served", attempts, timeouts, resultMs
+		return "served"
 	}
 	if rng.Float64() < 0.5 {
 		ok, att, to = r.retryStep(ctx, func() (bool, ErrorKind) {
-			code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/results/marksheet", nil, clientIP, ClassApp, true)
+			code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/results/marksheet", nil, "", clientIP, ClassApp, true)
 			if errKind != ErrNone {
 				return false, errKind
+			}
+			if strings.Contains(body, `data-turnstile="room"`) {
+				if out := enterRoomAndPass(); out != "served" {
+					return false, ErrOther
+				}
+				return false, ErrBusy
 			}
 			if strings.Contains(body, `data-turnstile="busy"`) || code == http.StatusServiceUnavailable || code == http.StatusTooManyRequests {
 				return false, ErrBusy
@@ -253,14 +309,252 @@ func (r *Runner) runSingleJourney(ctx context.Context, client *http.Client, rng 
 			}
 			return true, ErrNone
 		}, rng)
-		attempts += att
-		timeouts += to
+		rec.Attempts += att
+		rec.ClientTimeouts += to
 		if !ok {
-			return "gave_up", attempts, timeouts, resultMs
+			return "gave_up"
 		}
 	}
 
-	return "served", attempts, timeouts, resultMs
+	return "served"
+}
+
+func (r *Runner) waitInRoom(ctx context.Context, client *http.Client, rng *rand.Rand, clientIP string, rec *UserRecord) string {
+	rec.UsedRoom = true
+	r.rec.UserEnteredWaiting()
+	defer r.rec.UserLeftWaiting()
+
+	var abandonDeadline time.Time
+	if r.cfg.QueueAbandon > 0 && rng.Float64() < r.cfg.QueueAbandon {
+		abandonDeadline = time.Now().Add(time.Duration(rng.ExpFloat64() * float64(2*time.Minute)))
+	}
+
+	joinOnce := func() (map[string]any, string) {
+		for att := 0; att < 30; att++ {
+			if ctx.Err() != nil {
+				return nil, "incomplete"
+			}
+			if !abandonDeadline.IsZero() && time.Now().After(abandonDeadline) {
+				return nil, "left_queue"
+			}
+
+			cCode, cBody, cErr := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/__turnstile/challenge", nil, "", clientIP, ClassJoin, false)
+			if cErr == ErrTimeout {
+				rec.ClientTimeouts++
+			}
+			if cErr != ErrNone || cCode != http.StatusOK {
+				if !r.sleepWait(ctx, 1500*time.Millisecond, abandonDeadline) {
+					if !abandonDeadline.IsZero() && time.Now().After(abandonDeadline) {
+						return nil, "left_queue"
+					}
+					return nil, "incomplete"
+				}
+				continue
+			}
+
+			var ch struct {
+				Nonce string `json:"nonce"`
+				R     string `json:"r"`
+				Bits  int    `json:"bits"`
+			}
+			if err := json.Unmarshal([]byte(cBody), &ch); err != nil {
+				continue
+			}
+			sol := solvePoWNative(ch.R, ch.Bits)
+
+			rec.JoinSentMs = time.Now().UnixMilli()
+			jPayload, _ := json.Marshal(map[string]any{"nonce": ch.Nonce, "r": ch.R, "solution": sol})
+			jCode, jBody, jErr := r.doReq(ctx, client, http.MethodPost, r.cfg.Target+"/__turnstile/join", bytes.NewReader(jPayload), "application/json", clientIP, ClassJoin, false)
+			if jErr == ErrTimeout {
+				rec.ClientTimeouts++
+			}
+
+			var out map[string]any
+			_ = json.Unmarshal([]byte(jBody), &out)
+			if jCode == http.StatusOK {
+				rec.JoinedMs = time.Now().UnixMilli()
+				if seq, ok := jsonInt64(out, "seq"); ok && seq > 0 {
+					rec.Seq = seq
+				}
+				if ahead, ok := jsonInt64(out, "ahead"); ok && rec.FirstAhead == 0 {
+					rec.FirstAhead = ahead
+				}
+				if eta, ok := jsonInt64(out, "eta_seconds"); ok && rec.FirstEtaS == 0 {
+					rec.FirstEtaS = eta
+				}
+				return out, "ok"
+			}
+
+			waitMs := int64(2000)
+			if ms, ok := jsonInt64(out, "retry_after_ms"); ok && ms > 0 {
+				waitMs = ms
+			}
+			if !r.sleepWait(ctx, time.Duration(waitMs)*time.Millisecond, abandonDeadline) {
+				if !abandonDeadline.IsZero() && time.Now().After(abandonDeadline) {
+					return nil, "left_queue"
+				}
+				return nil, "incomplete"
+			}
+		}
+		return nil, "gave_up"
+	}
+
+	out, st := joinOnce()
+	if st != "ok" {
+		return st
+	}
+
+outer:
+	for {
+		status, _ := out["status"].(string)
+		switch status {
+		case "admitted":
+			rec.AdmittedMs = time.Now().UnixMilli()
+			redirect, _ := out["redirect"].(string)
+			if redirect == "" {
+				redirect = "/"
+			}
+			for att := 0; att < maxStepAttempts; att++ {
+				if ctx.Err() != nil {
+					return "incomplete"
+				}
+				code, body, errKind := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+redirect, nil, "", clientIP, ClassApp, true)
+				if errKind == ErrTimeout {
+					rec.ClientTimeouts++
+				}
+				if errKind == ErrNone && code == http.StatusOK && !strings.Contains(body, `data-turnstile="room"`) && !strings.Contains(body, `data-turnstile="busy"`) {
+					return "served"
+				}
+				if errKind == ErrNone && strings.Contains(body, `data-turnstile="room"`) {
+					// Redirect unexpectedly bounced back to room; re-poll.
+					out, st = joinOnce()
+					if st != "ok" {
+						return st
+					}
+					continue outer
+				}
+				if !r.think(ctx, rng, 500*time.Millisecond, 1500*time.Millisecond) {
+					return "incomplete"
+				}
+			}
+			return "gave_up"
+
+		case "no_ticket", "ticket_used":
+			out, st = joinOnce()
+			if st != "ok" {
+				return st
+			}
+			continue
+		}
+
+		// waiting / prequeue / unavailable: sleep poll_after_ms then poll /__turnstile/status
+		pollMs := int64(2000)
+		if ms, ok := jsonInt64(out, "poll_after_ms"); ok && ms > 0 {
+			pollMs = ms
+		} else if ms, ok := jsonInt64(out, "retry_after_ms"); ok && ms > 0 {
+			pollMs = ms
+		}
+		if !r.sleepWait(ctx, time.Duration(pollMs)*time.Millisecond, abandonDeadline) {
+			if !abandonDeadline.IsZero() && time.Now().After(abandonDeadline) {
+				return "left_queue"
+			}
+			return "incomplete"
+		}
+
+		sCode, sBody, sErr := r.doReq(ctx, client, http.MethodGet, r.cfg.Target+"/__turnstile/status", nil, "", clientIP, ClassStatus, false)
+		if sErr == ErrTimeout {
+			rec.ClientTimeouts++
+		}
+		var nextOut map[string]any
+		if err := json.Unmarshal([]byte(sBody), &nextOut); err != nil {
+			out = map[string]any{"status": "unavailable", "retry_after_ms": float64(3000)}
+			continue
+		}
+		_ = sCode
+		if seq, ok := jsonInt64(nextOut, "seq"); ok && seq > 0 && rec.Seq == 0 {
+			rec.Seq = seq
+		}
+		if ahead, ok := jsonInt64(nextOut, "ahead"); ok && rec.FirstAhead == 0 {
+			rec.FirstAhead = ahead
+		}
+		if eta, ok := jsonInt64(nextOut, "eta_seconds"); ok && rec.FirstEtaS == 0 {
+			rec.FirstEtaS = eta
+		}
+		out = nextOut
+	}
+}
+
+func (r *Runner) sleepWait(ctx context.Context, d time.Duration, abandonDeadline time.Time) bool {
+	if r.cfg.ZeroThink {
+		return ctx.Err() == nil && (abandonDeadline.IsZero() || !time.Now().After(abandonDeadline))
+	}
+	if !abandonDeadline.IsZero() {
+		rem := time.Until(abandonDeadline)
+		if rem <= 0 {
+			return false
+		}
+		if d > rem {
+			d = rem
+		}
+	}
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-t.C:
+		return abandonDeadline.IsZero() || !time.Now().After(abandonDeadline)
+	}
+}
+
+func jsonInt64(m map[string]any, key string) (int64, bool) {
+	if m == nil {
+		return 0, false
+	}
+	v, ok := m[key]
+	if !ok {
+		return 0, false
+	}
+	switch n := v.(type) {
+	case float64:
+		return int64(n), true
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	default:
+		return 0, false
+	}
+}
+
+func solvePoWNative(rHex string, bits int) uint64 {
+	if bits <= 0 {
+		return 0
+	}
+	for sol := uint64(0); ; sol++ {
+		msg := rHex + ":" + strconv.FormatUint(sol, 10)
+		sum := sha256.Sum256([]byte(msg))
+		if hasLeadingZeroBits(sum[:], bits) {
+			return sol
+		}
+	}
+}
+
+func hasLeadingZeroBits(sum []byte, bits int) bool {
+	fullBytes := bits / 8
+	remBits := bits % 8
+	for i := 0; i < fullBytes && i < len(sum); i++ {
+		if sum[i] != 0 {
+			return false
+		}
+	}
+	if remBits > 0 && fullBytes < len(sum) {
+		mask := byte(0xff) << (8 - remBits)
+		if sum[fullBytes]&mask != 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func (r *Runner) retryStep(ctx context.Context, fn func() (bool, ErrorKind), rng *rand.Rand) (ok bool, attempts, timeouts int) {
@@ -304,14 +598,14 @@ func (r *Runner) think(ctx context.Context, rng *rand.Rand, minD, maxD time.Dura
 	}
 }
 
-func (r *Runner) doReq(ctx context.Context, client *http.Client, method, rawURL string, body io.Reader, clientIP string, class EndpointClass, recordHist bool) (int, string, ErrorKind) {
+func (r *Runner) doReq(ctx context.Context, client *http.Client, method, rawURL string, body io.Reader, contentType, clientIP string, class EndpointClass, recordHist bool) (int, string, ErrorKind) {
 	req, err := http.NewRequestWithContext(ctx, method, rawURL, body)
 	if err != nil {
 		r.rec.RecordRequest(class, false, ErrOther, 0, false)
 		return 0, "", ErrOther
 	}
-	if method == http.MethodPost {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	if clientIP != "" {
 		req.Header.Set("X-Forwarded-For", clientIP)

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/__turnstile/assets/room.css">
+</head>
+<body data-turnstile="room" data-event="{{.EventID}}" data-return="{{.ReturnTo}}">
+  <main class="ts-shell">
+    <section class="ts-card" aria-labelledby="ts-title">
+      <div class="ts-badge">Virtual Waiting Room</div>
+      <h1 id="ts-title" class="ts-title">{{.Title}}</h1>
+      <p class="ts-msg">{{.Message}}</p>
+
+      <div id="ts-status-box" class="ts-panel" aria-live="polite">
+        <div class="ts-row">
+          <span class="ts-label">Status</span>
+          <strong id="ts-state">Connecting...</strong>
+        </div>
+        <div class="ts-row">
+          <span class="ts-label">Ticket</span>
+          <span id="ts-ticket">—</span>
+        </div>
+        <div class="ts-row">
+          <span class="ts-label">Ahead of you</span>
+          <span id="ts-ahead">—</span>
+        </div>
+        <div class="ts-row">
+          <span class="ts-label">Estimated wait</span>
+          <span id="ts-eta">—</span>
+        </div>
+      </div>
+
+      <div class="ts-bar-wrap" aria-hidden="true">
+        <div id="ts-bar" class="ts-bar"></div>
+      </div>
+
+      <p id="ts-hint" class="ts-hint">Keep this tab open. You will be redirected automatically when it is your turn.</p>
+
+      <noscript>
+        <p class="ts-warn">JavaScript is required to receive a queue ticket and automatic admission.</p>
+      </noscript>
+    </section>
+  </main>
+  <script src="/__turnstile/assets/room.js" defer></script>
+</body>
+</html>

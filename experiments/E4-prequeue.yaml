@@ -1,0 +1,20 @@
+name: E4-prequeue
+title: "Pre-queue random lottery vs FCFS post-open fairness"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 3
+  env:
+    TURNSTILE_MODE: always
+    TURNSTILE_GATE_ALGORITHM: gradient2
+    TURNSTILE_POW_ENABLED: "false"
+crowd:
+  profile: prequeue
+  before_users: 3000
+  before_seconds: 30
+  after_users: 3000
+  after_seconds: 30
+  seed: 19
+  queue_abandon: 0
+pass_criteria:
+  served_pct_min: 95
+  client_timeouts_max: 0

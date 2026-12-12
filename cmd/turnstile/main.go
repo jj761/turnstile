@@ -12,12 +12,19 @@ import (
 	"syscall"
 	"time"
 	"turnstile/internal/admin"
+	"turnstile/internal/clientip"
 	"turnstile/internal/clock"
 	"turnstile/internal/config"
+	"turnstile/internal/controller"
 	"turnstile/internal/gate"
 	"turnstile/internal/metrics"
 	"turnstile/internal/proxy"
+	"turnstile/internal/queue"
+	"turnstile/internal/room"
+	"turnstile/internal/token"
 	"turnstile/internal/version"
+
+	"github.com/redis/go-redis/v9"
 )
 
 func main() {
@@ -79,15 +86,44 @@ func runServer(args []string) error {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	clk := clock.Real()
 	m := metrics.New()
+
+	keys, err := token.NewKeyRing(cfg.Keys)
+	if err != nil {
+		return fmt.Errorf("signing keys: %w", err)
+	}
+
+	rdb := redis.NewClient(&redis.Options{
+		Addr:         cfg.Redis.Addr,
+		Password:     cfg.Redis.Password,
+		DB:           cfg.Redis.DB,
+		PoolSize:     64,
+		DialTimeout:  time.Second,
+		ReadTimeout:  time.Second,
+		WriteTimeout: time.Second,
+	})
+	defer func() { _ = rdb.Close() }()
+
+	store := queue.NewRedisStore(rdb, cfg, m)
+
 	limiter := gate.NewLimiter(clk, cfg.Gate)
 	g := gate.New(limiter, clk, cfg.Gate.QueueTimeout, m)
 	hist := gate.NewRTTHistogram(clk)
 
-	p, err := proxy.New(cfg, g, hist, m, clk)
+	ipEx := clientip.New(cfg.TrustedCIDRs)
+	rm, err := room.New(cfg, store, keys, clk, m, room.WithIPKeyFunc(ipEx.Key))
+	if err != nil {
+		return fmt.Errorf("init room: %w", err)
+	}
+	p, err := proxy.New(cfg, g, hist, m, clk, proxy.WithRoom(rm), proxy.WithKeys(keys))
 	if err != nil {
 		return err
 	}
-	adm := admin.New(cfg, p, g, m)
+
+	rt := controller.NewRuntime(cfg, store, clk, g, hist, p, m)
+	rm.SetStateProvider(rt)
+	p.SetStateProvider(rt)
+
+	adm := admin.New(cfg, p, g, m, admin.WithStore(store), admin.WithRuntime(rt))
 
 	mainSrv := &http.Server{
 		Addr:              cfg.Listen,
@@ -109,6 +145,12 @@ func runServer(args []string) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
+	rtDone := make(chan struct{})
+	go func() {
+		defer close(rtDone)
+		rt.Run(ctx)
+	}()
+
 	errCh := make(chan error, 2)
 	go func() {
 		if err := mainSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -129,6 +171,7 @@ func runServer(args []string) error {
 		"upstream", cfg.Upstream,
 		"mode", cfg.Mode,
 		"algorithm", cfg.Gate.Algorithm,
+		"redis", cfg.Redis.Addr,
 	)
 
 	select {
@@ -137,8 +180,11 @@ func runServer(args []string) error {
 		defer shutCancel()
 		_ = mainSrv.Shutdown(shutCtx)
 		_ = admSrv.Shutdown(shutCtx)
+		<-rtDone
 		return nil
 	case err := <-errCh:
+		cancel()
+		<-rtDone
 		return err
 	}
 }
