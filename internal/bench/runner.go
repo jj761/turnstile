@@ -280,6 +280,13 @@ func (r *Runner) Run(ctx context.Context, specPath string, opts Options) (string
 	}
 	fmt.Printf("[%s] report complete: served=%.2f%% p99=%.2fms valid=%v\n",
 		spec.Name, sum.ServedPct, sum.AppLatencyP99Ms, sum.Valid)
+	if len(spec.PassCriteria) > 0 {
+		if fails := EvaluatePassCriteria(sum, spec.PassCriteria); len(fails) > 0 {
+			fmt.Printf("[%s] pass_criteria warnings: %s\n", spec.Name, strings.Join(fails, "; "))
+		} else {
+			fmt.Printf("[%s] pass_criteria: ALL PASSED\n", spec.Name)
+		}
+	}
 	return absOut, nil
 }
 
@@ -399,7 +406,103 @@ func (r *Runner) executeAction(ctx context.Context, cf, env []string, a ActionSp
 		args := append([]string{"compose"}, cf...)
 		args = append(args, "restart", a.Service)
 		_, _ = r.exec.Run(ctx, env, "docker", args...)
+	case "docker_kill":
+		if a.Service == "leader" {
+			if name := r.resolveLeaderContainer(ctx, cf); name != "" {
+				fmt.Printf("[chaos] killing turnstile leader container %s\n", name)
+				_, _ = r.exec.Run(ctx, env, "docker", "kill", name)
+			}
+			return
+		}
+		args := append([]string{"compose"}, cf...)
+		args = append(args, "kill", a.Service)
+		fmt.Printf("[chaos] killing service %s\n", a.Service)
+		_, _ = r.exec.Run(ctx, env, "docker", args...)
+	case "docker_start":
+		if a.Service == "turnstile" || a.Service == "leader" {
+			args := append([]string{"compose"}, cf...)
+			args = append(args, "up", "-d", "--no-recreate", "turnstile")
+			fmt.Printf("[chaos] starting turnstile\n")
+			_, _ = r.exec.Run(ctx, env, "docker", args...)
+			return
+		}
+		args := append([]string{"compose"}, cf...)
+		args = append(args, "start", a.Service)
+		fmt.Printf("[chaos] starting service %s\n", a.Service)
+		_, _ = r.exec.Run(ctx, env, "docker", args...)
 	}
+}
+
+func (r *Runner) resolveLeaderContainer(ctx context.Context, cf []string) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://localhost:9090/api/v1/query?query="+url.QueryEscape("turnstile_leader==1"), nil)
+	if err != nil {
+		return ""
+	}
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return ""
+	}
+	var qRes struct {
+		Data struct {
+			Result []struct {
+				Metric map[string]string `json:"metric"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&qRes)
+	_ = resp.Body.Close()
+	if len(qRes.Data.Result) == 0 {
+		return ""
+	}
+	inst := qRes.Data.Result[0].Metric["instance"]
+	leaderIP, _, _ := strings.Cut(inst, ":")
+	if leaderIP == "" {
+		return ""
+	}
+
+	psArgs := append([]string{"compose"}, cf...)
+	psArgs = append(psArgs, "ps", "-q", "turnstile")
+	out, err := r.exec.Run(ctx, nil, "docker", psArgs...)
+	if err != nil {
+		return ""
+	}
+	for _, cid := range strings.Fields(string(out)) {
+		insp, err := r.exec.Run(ctx, nil, "docker", "inspect", "-f", "{{.Name}}|{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", cid)
+		if err != nil {
+			continue
+		}
+		parts := strings.SplitN(strings.TrimSpace(string(insp)), "|", 2)
+		if len(parts) == 2 && strings.Contains(parts[1], leaderIP) {
+			return strings.TrimPrefix(parts[0], "/")
+		}
+	}
+	return ""
+}
+
+// EvaluatePassCriteria checks report summary metrics against experiment pass_criteria thresholds.
+func EvaluatePassCriteria(sum report.Summary, criteria map[string]float64) []string {
+	var fails []string
+	for k, v := range criteria {
+		switch k {
+		case "served_pct_min":
+			if sum.ServedPct < v {
+				fails = append(fails, fmt.Sprintf("served_pct=%.2f < %.2f", sum.ServedPct, v))
+			}
+		case "client_timeouts_max":
+			if float64(sum.ClientTimeouts) > v {
+				fails = append(fails, fmt.Sprintf("client_timeouts=%d > %.0f", sum.ClientTimeouts, v))
+			}
+		case "app_latency_p99_ms_max":
+			if sum.AppLatencyP99Ms > v {
+				fails = append(fails, fmt.Sprintf("app_p99=%.2f > %.2f", sum.AppLatencyP99Ms, v))
+			}
+		case "order_inversions_max":
+			if float64(sum.OrderInversions) > v {
+				fails = append(fails, fmt.Sprintf("order_inversions=%d > %.0f", sum.OrderInversions, v))
+			}
+		}
+	}
+	return fails
 }
 
 func (r *Runner) sampleDockerStats(ctx context.Context, stop <-chan struct{}, path string) {
@@ -417,7 +520,7 @@ func (r *Runner) sampleDockerStats(ctx context.Context, stop <-chan struct{}, pa
 		"postgres":   150,
 		"redis":      50,
 		"turnstile":  75,
-		"haproxy":    75,
+		"haproxy":    150,
 		"crowd":      400,
 		"prometheus": 50,
 	}

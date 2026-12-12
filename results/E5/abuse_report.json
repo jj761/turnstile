@@ -1,0 +1,93 @@
+{
+  "timestamp": "2026-12-12T00:08:05Z",
+  "target": "http://haproxy:8080",
+  "all_passed": true,
+  "passed": 10,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "forged_ticket",
+      "passed": true,
+      "detail": "http=200 status=no_ticket"
+    },
+    {
+      "name": "forged_pass",
+      "passed": true,
+      "detail": "http=200 room=true"
+    },
+    {
+      "name": "pow_bypass",
+      "passed": true,
+      "detail": "bits=16 http=403"
+    },
+    {
+      "name": "nonce_replay",
+      "passed": true,
+      "detail": "first=200 second=403"
+    },
+    {
+      "name": "device_mismatch",
+      "passed": true,
+      "detail": "status=no_ticket"
+    },
+    {
+      "name": "open_redirect",
+      "passed": true,
+      "detail": "admitted=true redirect=\"/\""
+    },
+    {
+      "name": "header_hygiene",
+      "passed": true,
+      "detail": "http=200 leaked=false"
+    },
+    {
+      "name": "double_redeem",
+      "passed": true,
+      "detail": "admitted=true"
+    },
+    {
+      "name": "gcra_rate_limit",
+      "passed": true,
+      "detail": "429_count=70/90"
+    },
+    {
+      "name": "admin_auth_required",
+      "passed": true,
+      "detail": "http=401"
+    }
+  ],
+  "pow_cost": [
+    {
+      "bits": 16,
+      "samples": 40,
+      "mean_ms": 8.66,
+      "total_hashes": 2424178,
+      "hashes_per_sec": 6996038.91,
+      "bot_joins_per_sec_1core": 115.44
+    },
+    {
+      "bits": 18,
+      "samples": 12,
+      "mean_ms": 42.41,
+      "total_hashes": 3543535,
+      "hashes_per_sec": 6962479.88,
+      "bot_joins_per_sec_1core": 23.58
+    },
+    {
+      "bits": 20,
+      "samples": 4,
+      "mean_ms": 115.38,
+      "total_hashes": 3189904,
+      "hashes_per_sec": 6911699.85,
+      "bot_joins_per_sec_1core": 8.67
+    },
+    {
+      "bits": 22,
+      "samples": 2,
+      "mean_ms": 193.17,
+      "total_hashes": 2682629,
+      "hashes_per_sec": 6943724.11,
+      "bot_joins_per_sec_1core": 5.18
+    }
+  ]
+}

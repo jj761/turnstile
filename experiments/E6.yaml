@@ -1,0 +1,31 @@
+name: E6
+title: "Chaos under load: leader kill, Redis outage + recovery, and upstream restart"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 3
+  env:
+    TURNSTILE_MODE: always
+    TURNSTILE_GATE_ALGORITHM: gradient2
+    TURNSTILE_POW_ENABLED: "false"
+crowd:
+  profile: steady
+  rate: 80
+  duration: 120s
+  seed: 23
+  queue_abandon: 0
+actions:
+  - at: 25s
+    do: docker_kill
+    service: leader
+  - at: 50s
+    do: docker_kill
+    service: redis
+  - at: 70s
+    do: docker_start
+    service: redis
+  - at: 90s
+    do: compose_restart
+    service: gradebook
+pass_criteria:
+  served_pct_min: 95
+  order_inversions_max: 0

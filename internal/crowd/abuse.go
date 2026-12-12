@@ -343,7 +343,7 @@ func measurePoWCost(ctx context.Context) []PoWCostRow {
 		{16, 40},
 		{18, 12},
 		{20, 4},
-		{22, 2},
+		{22, 4},
 	}
 	rows := make([]PoWCostRow, 0, len(specs))
 	for _, s := range specs {

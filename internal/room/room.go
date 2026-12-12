@@ -705,14 +705,14 @@ func prequeuePollMs(opensInSec int) int {
 
 func pollIntervalMs(ahead int64, admitRate float64) int {
 	eta := etaSeconds(ahead, admitRate)
-	base := 20000
+	base := 30000
 	switch {
 	case eta <= 5:
 		base = 1000
 	case eta <= 20:
-		base = 3000
+		base = 3500
 	case eta <= 60:
-		base = 7000
+		base = 9000
 	}
 	return jitterMs(base)
 }

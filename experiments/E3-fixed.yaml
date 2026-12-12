@@ -1,0 +1,27 @@
+name: E3-fixed
+title: "Limiter ablation: Fixed concurrency limit (25/node = 75 total) under DB slowdown"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 3
+  env:
+    TURNSTILE_MODE: limiter
+    TURNSTILE_GATE_ALGORITHM: fixed
+    TURNSTILE_GATE_FIXED_LIMIT: "25"
+crowd:
+  profile: steady
+  rate: 100
+  duration: 90s
+  seed: 13
+actions:
+  - at: 30s
+    do: http
+    method: POST
+    url: "http://localhost:9082/admin/chaos"
+    body:
+      extra_latency_ms: 180
+  - at: 55s
+    do: http
+    method: POST
+    url: "http://localhost:9082/admin/chaos"
+    body:
+      extra_latency_ms: 0

@@ -113,14 +113,28 @@ tasks:
   bench:all:
     desc: Run all experiments E0 through E6
     cmds:
-      - echo "not yet implemented (starts in M5)"
+      - go run ./cmd/bench run experiments/E0-direct.yaml
+      - go run ./cmd/bench run experiments/E0-off.yaml
+      - go run ./cmd/bench run experiments/E0-auto.yaml
+      - go run ./cmd/bench run experiments/E1-ramp.yaml
+      - go run ./cmd/bench run experiments/E1.yaml
+      - go run ./cmd/bench run experiments/E2b.yaml
+      - go run ./cmd/bench run experiments/E2.yaml
+      - go run ./cmd/bench run experiments/E3-fixed.yaml
+      - go run ./cmd/bench run experiments/E3-aimd.yaml
+      - go run ./cmd/bench run experiments/E3-gradient2.yaml
+      - go run ./cmd/bench run experiments/E4.yaml
+      - go run ./cmd/bench run experiments/E4-prequeue.yaml
+      - go run ./cmd/bench run experiments/E5.yaml
+      - go run ./cmd/bench run experiments/E6.yaml
 
   report:final:
     desc: Promote latest valid unscaled runs to results/
     cmds:
-      - echo "not yet implemented (starts in M5)"
+      - go run ./cmd/report final
 
   grafana:
     desc: Start Grafana and print its URL
     cmds:
-      - echo "not yet implemented (starts in M5)"
+      - docker compose {{.COMPOSE_FILES}} --profile observability up -d prometheus grafana
+      - echo "Grafana running at http://localhost:3000 (anonymous Viewer or admin/turnstile)"
