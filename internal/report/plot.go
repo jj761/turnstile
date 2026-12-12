@@ -54,6 +54,11 @@ func GenerateRunReport(runDir string) (Summary, error) {
 	if err := plotTTRCDF(lr, filepath.Join(runDir, "ttr_cdf.png")); err != nil {
 		return Summary{}, err
 	}
+	if lr.Abuse != nil && len(lr.Abuse.PoWCost) > 0 {
+		if err := plotPoWCost(lr, filepath.Join(runDir, "pow_cost.png")); err != nil {
+			return Summary{}, err
+		}
+	}
 
 	if err := writeReportMD(lr, filepath.Join(runDir, "report.md")); err != nil {
 		return Summary{}, err
@@ -316,5 +321,44 @@ func writeReportMD(lr *LoadedRun, path string) error {
 	b.WriteString("![Served CDF](served_cdf.png)\n\n")
 	b.WriteString("![Time to Result CDF](ttr_cdf.png)\n")
 
+	if lr.Abuse != nil {
+		b.WriteString("\n## Adversarial Security Checks\n\n")
+		b.WriteString("| Check | Status | Detail |\n|---|---|---|\n")
+		for _, c := range lr.Abuse.Checks {
+			st := "PASS"
+			if !c.Passed {
+				st = "FAIL"
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", c.Name, st, c.Detail)
+		}
+		if len(lr.Abuse.PoWCost) > 0 {
+			b.WriteString("\n## Proof-of-Work Cost Curve\n\n")
+			b.WriteString("| Bits | Samples | Mean Solve (ms) | Hashes/s | Joins/s (1 core) |\n|---|---|---|---|---|\n")
+			for _, row := range lr.Abuse.PoWCost {
+				fmt.Fprintf(&b, "| %d | %d | %.2f | %.0f | %.2f |\n",
+					row.Bits, row.Samples, row.MeanMs, row.HashesPerSec, row.BotJoinsPerSec1C)
+			}
+			b.WriteString("\n![PoW Solve Cost](pow_cost.png)\n")
+		}
+	}
+
 	return os.WriteFile(path, []byte(b.String()), 0o600)
+}
+
+func plotPoWCost(lr *LoadedRun, path string) error {
+	p := newStyledPlot("PoW Solve Time by Difficulty", "Challenge Difficulty (bits)", "Mean Solve Time (ms)")
+	vals := make(plotter.Values, len(lr.Abuse.PoWCost))
+	labels := make([]string, len(lr.Abuse.PoWCost))
+	for i, row := range lr.Abuse.PoWCost {
+		vals[i] = row.MeanMs
+		labels[i] = fmt.Sprintf("%d bits", row.Bits)
+	}
+	bars, err := plotter.NewBarChart(vals, vg.Points(48))
+	if err != nil {
+		return err
+	}
+	bars.Color = colorBlue
+	p.Add(bars)
+	p.NominalX(labels...)
+	return savePlot1600x900(p, path)
 }

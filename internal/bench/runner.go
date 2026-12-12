@@ -95,6 +95,13 @@ func BuildUpArgs(composeFlags []string, spec Spec) []string {
 // BuildCrowdArgs constructs the `docker compose ... run` arguments for crowd.
 func BuildCrowdArgs(composeFlags []string, spec Spec, outDir string, scaleUsers float64) []string {
 	args := append([]string{"compose"}, composeFlags...)
+	if spec.Crowd.Profile == "abuse" {
+		return append(args, "run", "--rm", "-v", outDir+":/out", "crowd", "abuse",
+			"--target", spec.Target,
+			"--admin", "http://turnstile:9091",
+			"--out", "/out",
+		)
+	}
 	args = append(args, "run", "--rm", "-v", outDir+":/out", "crowd", "run",
 		"--target", spec.Target,
 		"--out", "/out",

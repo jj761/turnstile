@@ -18,6 +18,7 @@ import (
 	"turnstile/internal/controller"
 	"turnstile/internal/gate"
 	"turnstile/internal/metrics"
+	"turnstile/internal/pow"
 	"turnstile/internal/proxy"
 	"turnstile/internal/queue"
 	"turnstile/internal/room"
@@ -110,7 +111,8 @@ func runServer(args []string) error {
 	hist := gate.NewRTTHistogram(clk)
 
 	ipEx := clientip.New(cfg.TrustedCIDRs)
-	rm, err := room.New(cfg, store, keys, clk, m, room.WithIPKeyFunc(ipEx.Key))
+	powV := pow.New(cfg.PoW)
+	rm, err := room.New(cfg, store, keys, clk, m, room.WithIPKeyFunc(ipEx.Key), room.WithPoW(powV))
 	if err != nil {
 		return fmt.Errorf("init room: %w", err)
 	}

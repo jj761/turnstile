@@ -58,6 +58,7 @@ type LoadedRun struct {
 	Users      []crowd.UserRecord
 	Timeseries []crowd.TimeSeriesRow
 	Docker     []DockerStatRow
+	Abuse      *crowd.AbuseReport
 	BaseSum    crowd.Summary
 	Summary    Summary
 }
@@ -71,6 +72,12 @@ func LoadRun(dir string) (*LoadedRun, error) {
 	}
 	if raw, err := os.ReadFile(filepath.Join(dir, "summary.json")); err == nil { //nolint:gosec // user-specified run dir
 		_ = json.Unmarshal(raw, &lr.BaseSum)
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, "abuse_report.json")); err == nil { //nolint:gosec // user-specified run dir
+		var ar crowd.AbuseReport
+		if json.Unmarshal(raw, &ar) == nil {
+			lr.Abuse = &ar
+		}
 	}
 
 	users, err := readUsersCSV(filepath.Join(dir, "users.csv"))
@@ -94,6 +101,26 @@ func LoadRun(dir string) (*LoadedRun, error) {
 }
 
 func computeSummary(lr *LoadedRun) Summary {
+	if lr.Abuse != nil {
+		sum := lr.BaseSum
+		sum.Users = lr.Abuse.Passed + lr.Abuse.Failed
+		sum.Served = lr.Abuse.Passed
+		sum.GaveUp = lr.Abuse.Failed
+		if sum.Users > 0 {
+			sum.ServedPct = round2(100.0 * float64(sum.Served) / float64(sum.Users))
+		}
+		sum.Valid = lr.Abuse.AllPassed
+		if !lr.Abuse.AllPassed {
+			sum.InvalidReasons = append(sum.InvalidReasons, fmt.Sprintf("%d abuse checks failed", lr.Abuse.Failed))
+		}
+		return Summary{
+			Summary:    sum,
+			Experiment: lr.Meta.Experiment,
+			Title:      lr.Meta.Title,
+			Scaled:     lr.Meta.Scaled,
+		}
+	}
+
 	sum := lr.BaseSum
 	sum.Users = len(lr.Users)
 	sum.Served = 0

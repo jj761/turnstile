@@ -1,0 +1,14 @@
+name: E5
+title: "Abuse resistance, PoW cost curve, and token security verification"
+target: "http://haproxy:8080"
+turnstile:
+  nodes: 2
+  env:
+    TURNSTILE_MODE: always
+    TURNSTILE_GATE_ALGORITHM: gradient2
+    TURNSTILE_POW_ENABLED: "true"
+    TURNSTILE_POW_BASE_BITS: "16"
+    TURNSTILE_POW_MAX_BITS: "22"
+crowd:
+  profile: abuse
+  seed: 29

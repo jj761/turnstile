@@ -50,7 +50,10 @@ tasks:
   fuzz:
     desc: Run fuzz tests (30s each)
     cmds:
-      - echo "not yet implemented (starts in M4)"
+      - go test -fuzz=FuzzVerifyTokens -fuzztime=30s ./internal/token
+      - go test -fuzz=FuzzValidateReturnPath -fuzztime=30s ./internal/room
+      - go test -fuzz=FuzzJoinJSONBody -fuzztime=30s ./internal/room
+      - go test -fuzz=FuzzExtractorKey -fuzztime=30s ./internal/clientip
 
   vuln:
     desc: Run govulncheck

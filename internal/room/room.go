@@ -234,7 +234,7 @@ func (h *Handler) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	st, _, _ := h.readClusterState(r.Context())
 	bits := 0
 	if h.cfg.PoW.Enabled {
-		bits = h.pow.Difficulty(st.TicketsPerSec)
+		bits = h.pow.Difficulty(st.JoinRate)
 	}
 	if h.metrics != nil {
 		h.metrics.PoWDifficultyBits.Set(float64(bits))

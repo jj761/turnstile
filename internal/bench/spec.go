@@ -109,6 +109,8 @@ func (s Spec) Validate() error {
 		if s.Crowd.BeforeSeconds <= 0 || (s.Crowd.BeforeUsers+s.Crowd.AfterUsers) <= 0 {
 			return fmt.Errorf("prequeue requires before_seconds > 0 and total users > 0")
 		}
+	case "abuse":
+		// Adversarial verification suite (`crowd abuse`) requires no arrival rate fields.
 	default:
 		return fmt.Errorf("unknown crowd.profile %q", s.Crowd.Profile)
 	}

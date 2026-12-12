@@ -33,8 +33,13 @@ func main() {
 			fmt.Fprintf(os.Stderr, "crowd call: %v\n", err)
 			os.Exit(1)
 		}
+	case "abuse":
+		if err := runAbuse(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "crowd abuse: %v\n", err)
+			os.Exit(1)
+		}
 	default:
-		fmt.Fprintf(os.Stderr, "unknown subcommand %q (expected run, call, version)\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "unknown subcommand %q (expected run, call, abuse, version)\n", os.Args[1])
 		os.Exit(2)
 	}
 }
@@ -165,6 +170,43 @@ func runCall(args []string) error {
 	fmt.Printf("%d %s\n", code, respBody)
 	if code < 200 || code >= 300 {
 		return fmt.Errorf("non-2xx status %d", code)
+	}
+	return nil
+}
+
+func runAbuse(args []string) error {
+	fs := flag.NewFlagSet("abuse", flag.ContinueOnError)
+	target := fs.String("target", "http://localhost:8080", "Target base URL")
+	adminURL := fs.String("admin", "http://turnstile:9091", "Turnstile admin URL")
+	outDir := fs.String("out", "results/runs/manual-abuse", "Output directory")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
+	rep, err := crowd.RunAbuse(ctx, crowd.AbuseConfig{
+		Target:     *target,
+		AdminURL:   *adminURL,
+		AdminToken: os.Getenv("TURNSTILE_ADMIN_TOKEN"),
+		OutDir:     *outDir,
+	})
+	if err != nil {
+		return err
+	}
+	for _, c := range rep.Checks {
+		status := "PASS"
+		if !c.Passed {
+			status = "FAIL"
+		}
+		fmt.Printf("[%s] %-20s %s\n", status, c.Name, c.Detail)
+	}
+	for _, row := range rep.PoWCost {
+		fmt.Printf("[POW] bits=%d samples=%d mean=%.2fms hashes/s=%.0f joins/s(1c)=%.1f\n",
+			row.Bits, row.Samples, row.MeanMs, row.HashesPerSec, row.BotJoinsPerSec1C)
+	}
+	if !rep.AllPassed {
+		return fmt.Errorf("%d abuse checks failed", rep.Failed)
 	}
 	return nil
 }
