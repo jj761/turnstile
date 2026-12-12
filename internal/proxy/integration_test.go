@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -44,7 +45,7 @@ func TestRedisMultiNodeFailoverAndRedisOutage(t *testing.T) {
 	if err := rdb.Ping(ctx).Err(); err != nil {
 		t.Skipf("redis not reachable at %s: %v", testRedisAddr(), err)
 	}
-	_ = rdb.FlushDB(ctx).Err()
+	eventID := fmt.Sprintf("it-%d", time.Now().UnixNano())
 
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.Header.Get("Cookie"), "ts_pass") {
@@ -59,6 +60,7 @@ func TestRedisMultiNodeFailoverAndRedisOutage(t *testing.T) {
 		cfg.NodeID = nodeID
 		cfg.Upstream = upstream.URL
 		cfg.Mode = "always"
+		cfg.Room.EventID = eventID
 		cfg.PoW.Enabled = false
 		cfg.Room.Rate.Initial = 20
 		cfg.Keys = []config.SigningKey{{ID: "k1", Secret: []byte("0123456789abcdef0123456789abcdef")}} //nolint:gosec // Test key.
