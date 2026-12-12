@@ -22,28 +22,53 @@ Turnstile combines a fast local adaptive concurrency gate (`Gradient2` / `AIMD` 
 
 ---
 
-## Live End-to-End Walkthrough
+## Live End-to-End Walkthrough & Real-Time Demos
 
-### 1. Student Portal Execution (Protected by Turnstile + Seeded Postgres)
+All live demos below were recorded against a running **50,000-student / 2.4M-mark Postgres** Gradebook cluster under active simulated crowd bursts (`30 req/s`), showing live queue buildup, rate throttling, PromQL curve updates, and scrape target refreshes.
+
+### 1. Live Operations & Telemetry Demos (With Active Crowd Traffic)
+
+#### Operations Control Cockpit (`http://localhost:9091/admin/ui`)
+Shows real-time `QUEUE WAITING`, `ADMIT RATE`, `GATE INFLIGHT / LIMIT`, all 3 live canvas telemetry charts advancing every second, and live queue `Pause` -> `Resume` transitions under load ([`cockpit-live-demo.mp4`](docs/media/cockpit-live-demo.mp4)):
+
+![Operations Cockpit Live Demo](docs/media/cockpit-live-demo.gif)
+
+#### Turnstile & Gradebook Live Telemetry (`http://localhost:9091/admin/telemetry`)
+6-panel Institutional Archival PromQL dashboard updating live every 2s across `Waiting Depth`, `Admit Rate`, `Adaptive Gate Limit`, `p99 RTT`, `Gradebook Workers`, `Postgres Pool`, and `PoW Difficulty` ([`telemetry-live-demo.mp4`](docs/media/telemetry-live-demo.mp4)):
+
+![Live Telemetry Dashboard Demo](docs/media/telemetry-live-demo.gif)
+
+#### Prometheus Scrape Targets & Service Health (`http://localhost:9091/admin/targets`)
+Archival discovery health ledger showing ticking `lastScrape` cycle latencies updating live, pool dropdown filtering, health toggles, and search ([`targets-health-demo.mp4`](docs/media/targets-health-demo.mp4)):
+
+![Scrape Targets Health Demo](docs/media/targets-health-demo.gif)
+
+#### Light Grafana Telemetry (`http://localhost:3000`) & Waiting Room Countdown (`http://localhost:8080`)
+| Light Grafana Refresh (`grafana-live-demo.mp4`) | Live Queue Drain & Auto-Redirect (`turnstile-queue-demo.mp4`) |
+|---|---|
+| ![Light Grafana Live Demo](docs/media/grafana-live-demo.gif) | ![Turnstile Queue Live Demo](docs/media/turnstile-queue-demo.gif) |
+
+### 2. Student Portal Execution (Protected by Turnstile + Seeded Postgres)
 
 Full login -> Semester 8 transcript -> 8-semester consolidated marksheet flow against Postgres seeded with **50,000 students** and **2,400,000 course marks**:
 
 ![Gradebook Portal End-to-End Walkthrough](docs/media/portal-walkthrough.gif)
 
-> Video recordings: [`docs/media/portal-walkthrough.mp4`](docs/media/portal-walkthrough.mp4) and [`docs/media/turnstile-queue-demo.mp4`](docs/media/turnstile-queue-demo.mp4)
+> Full MP4 recordings: [`portal-walkthrough.mp4`](docs/media/portal-walkthrough.mp4) · [`turnstile-queue-demo.mp4`](docs/media/turnstile-queue-demo.mp4) · [`cockpit-live-demo.mp4`](docs/media/cockpit-live-demo.mp4) · [`telemetry-live-demo.mp4`](docs/media/telemetry-live-demo.mp4) · [`targets-health-demo.mp4`](docs/media/targets-health-demo.mp4) · [`grafana-live-demo.mp4`](docs/media/grafana-live-demo.mp4)
 
-### 2. Web Surfaces & Live Screenshots
+### 3. Web Surfaces & Live Screenshots
 
-All portal, waiting-room, capacity-shield, and admin cockpit views share the **Institutional Archival Ledger** interface—parchment surfaces, crisp hairline tables, tabular telemetry, strict Content Security Policy isolation on the waiting room, and responsive `390px` mobile layouts.
+All portal, waiting-room, capacity-shield, admin cockpit, telemetry, and scrape-target consoles share the **Institutional Archival Ledger** interface—parchment surfaces, crisp hairline tables, tabular telemetry, strict Content Security Policy isolation on the waiting room, and responsive `390px` mobile layouts.
 
 | Surface | URL | Purpose | Preview |
 |---|---|---|---|
 | **Northfield Results Portal** | `http://localhost:8080` | Protected Gradebook student transcript app (`50,000` students, `2.4M` marks) | [Portal Home](docs/media/portal-home.png) |
 | **Student Sign-In & Ledger** | `http://localhost:8080/login` -> `/results` -> `/results/marksheet` | Bcrypt authentication, Semester SGPA/CGPA/Class Rank, full 8-semester ledger | [Results View](docs/media/portal-results.png) |
 | **Turnstile Waiting Room** | `http://localhost:8080` (during queue/overload) | Live SSE + adaptive polling terminal, WebWorker SHA-256 PoW, FIFO queue counter (`< 30 KiB` bundle, strict CSP) | [Waiting Room](docs/media/waiting-room.png) |
-| **Turnstile Operations Cockpit** | `http://localhost:9091/admin/ui` | Bearer-authenticated real-time control room (`mode`, rate bounds, pause/resume/reset, canvas telemetry) | [Admin Cockpit](docs/media/admin-cockpit.png) |
-| **Grafana Live Telemetry** | `http://localhost:3000` | Pre-provisioned 6-panel Turnstile & Gradebook observability dashboard | [Grafana](docs/media/grafana-telemetry.png) |
-| **Prometheus Scrape Pools** | `http://localhost:9090/targets` | Scrapes all `turnstile` and `gradebook` instances at 1s/5s intervals | [Prometheus](docs/media/prometheus-targets.png) |
+| **Operations Control Cockpit** | `http://localhost:9091/admin/ui` | Bearer-authenticated real-time control room (`mode`, rate bounds, pause/resume/reset, canvas telemetry) | [Admin Cockpit](docs/media/admin-cockpit.png) |
+| **Live Telemetry Console** | `http://localhost:9091/admin/telemetry` | Institutional Archival 6-panel PromQL dashboard via Turnstile `/admin/prom/query_range` | [Telemetry Console](docs/media/telemetry-dashboard.png) |
+| **Scrape Targets Health** | `http://localhost:9091/admin/targets` | Archival Prometheus target health, label chips, and live scrape cycle durations | [Scrape Targets](docs/media/prometheus-targets.png) |
+| **Grafana Live Telemetry** | `http://localhost:3000` | Pre-provisioned 6-panel Turnstile & Gradebook dashboard in light archival palette | [Grafana](docs/media/grafana-telemetry.png) |
 
 #### Northfield Institute of Technology — Results Portal
 ![Portal Home Desktop](docs/media/portal-home.png)
@@ -67,10 +92,13 @@ All portal, waiting-room, capacity-shield, and admin cockpit views share the **I
 |---|---|
 | ![Portal Home Mobile](docs/media/portal-home-mobile.png) | ![Turnstile Admin Cockpit](docs/media/admin-cockpit.png) |
 
-#### Grafana Telemetry Dashboard & Prometheus Scrape Targets
-| Grafana Dashboard (`:3000`) | Prometheus Targets (`:9090`) |
+#### Live Telemetry Console (`:9091/admin/telemetry`) & Scrape Targets (`:9091/admin/targets`)
+| Live Telemetry (`TS-01`..`TS-06`) | Prometheus Scrape Targets (`:9091/admin/targets`) |
 |---|---|
-| ![Grafana Live Telemetry](docs/media/grafana-telemetry.png) | ![Prometheus Targets](docs/media/prometheus-targets.png) |
+| ![Turnstile Live Telemetry](docs/media/telemetry-dashboard.png) | ![Prometheus Scrape Targets](docs/media/prometheus-targets.png) |
+
+#### Light Grafana Dashboard (`:3000`)
+![Grafana Light Telemetry](docs/media/grafana-telemetry.png)
 
 ---
 
@@ -105,8 +133,8 @@ All portal, waiting-room, capacity-shield, and admin cockpit views share the **I
 - **Intentional Fragility & Chaos Hooks (`AdminListen :9082`)**: Configurable worker semaphore, bounded DB connection pool, Postgres session persistence, and runtime chaos injection (`cpu_multiplier`, `extra_latency_ms`, `error_rate`) for realistic overload experiments.
 
 ### Operations Cockpit & Observability (`internal/admin`, `deploy/grafana`, `deploy/prometheus`)
-- **Web Admin Console (`http://localhost:9091/admin/ui`)**: Bearer-token-authenticated SPA rendered cleanly via HAProxy `:9091` across single or multi-replica Turnstile deployments; supports live mode switching, min/max admission rate tuning, release pause/resume, queue reset, and 1-second canvas telemetry charts.
-- **Prometheus & Grafana Stack (`:9090`, `:3000`)**: Tracks request outcomes, upstream RTT histograms, gate limits/inflight/waiters, admission rate, redeem ratios, PoW bit difficulty, Gradebook worker saturation, and Postgres connection wait queues.
+- **Unified Operations Console (`:9091/admin/ui`, `/admin/telemetry`, `/admin/targets`)**: Bearer-token-authenticated Institutional Archival Ledger UI rendered via HAProxy `:9091`, supporting live mode switching, rate envelope tuning, queue pause/resume/reset, real-time 6-panel PromQL telemetry (`GET /admin/prom/query_range`), and Prometheus discovery health (`GET /admin/prom/targets`).
+- **Prometheus & Grafana Stack (`:9090`, `:3000`)**: Tracks request outcomes, upstream RTT histograms, gate limits/inflight/waiters, admission rate, redeem ratios, PoW bit difficulty, Gradebook worker saturation, and Postgres connection wait queues with Grafana styled in light archival palette.
 
 ---
 
@@ -176,7 +204,7 @@ task grafana
 
 - **Protected Portal (`Turnstile` -> `Gradebook`):** `http://localhost:8080`
 - **Direct Gradebook (unprotected baseline):** `http://localhost:8001`
-- **Turnstile Admin Cockpit & Metrics:** `http://localhost:9091/admin/ui` (`TURNSTILE_ADMIN_TOKEN=dev-admin-token-change-me` in local Compose)
+- **Turnstile Admin Cockpit, Telemetry & Targets:** `http://localhost:9091/admin/ui`, `/admin/telemetry`, `/admin/targets` (`TURNSTILE_ADMIN_TOKEN=dev-admin-token-change-me` in local Compose)
 - **Grafana:** `http://localhost:3000`
 - **Prometheus:** `http://localhost:9090`
 - **Sample Seeded Student Login:** Roll `NIT2024-00001` .. `NIT2024-50000` with Password `pass-<roll_no>` (e.g., `NIT2024-00001` / `pass-NIT2024-00001`)
